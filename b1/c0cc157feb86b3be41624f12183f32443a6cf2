@@ -1,0 +1,329 @@
+src/manifest.ts
+  s_4d971f4aa7953f::t_0e486b0b7f2ceb 5
+  s_4d971f4aa7953f::t_fb368866070bde 78-151,168
+  s_4d971f4aa7953f::t_998c2097c27bd6 193
+src/plugins/settings.ts
+  s_4d971f4aa7953f::t_ffc1bed2dbd266 1-52
+  s_4d971f4aa7953f::t_f0eaa4e2b422fa 53-62
+src/directives/schema.ts
+  s_4d971f4aa7953f::t_15a04be920214b 1-323
+  s_4d971f4aa7953f::t_bb31278748cb5d 324-441
+src/functions/site.ts
+  s_4d971f4aa7953f::t_6cfee2745bcd1f 1-158
+  s_4d971f4aa7953f::t_096d85d9c30f9e 159-172
+src/siteUrl.ts
+  s_4d971f4aa7953f::t_57eb1cbbe05311 56-76
+  s_4d971f4aa7953f::t_63052dd79c87fd 77-79
+e2e/inspectSite.spec.ts
+  s_4d971f4aa7953f::t_7ac5036b502497 1-202
+  s_4d971f4aa7953f::t_238ac8b6a3eee1 203-217
+e2e/editorBridge.spec.ts
+  s_4d971f4aa7953f::t_a601d67b6a9acf 538,549,551,561,619-625
+  s_4d971f4aa7953f::t_7f5a28ee87171b 1-2,4-417,419-433,436-468,470-474,477-479,481-484,486,488-493,495,503-509,512-513,519,525-526,529-530,536,542,547,554,557,564,567-568,571-573,575-580,583,585,589,594,596,598,600-605,608,610,618,626,629,632-633,637,643-647,651-654,664,682,688,700,705,708-710,712-713,719-720,722,724-727,729-736,749,752,754,757,760,763,766,769,771,773,775,778,780-796,798-799,802-868,870-879,881-915
+  s_4d971f4aa7953f::t_bd299e9ff016a9 3,418,434-435,469,475-476,480,485,487,494,496-502,510-511,514-518,520-524,527-528,531-535,537,539-541,543-546,548,550,552-553,555-556,558-560,562-563,565-566,569-570,574,581-582,584,586-588,590-593,595,597,599,606-607,609,611-617,627-628,630-631,634-636,638-642,648-650,655-663,665-681,683-687,689-699,701-704,706-707,711,714-718,721,723,728,737-748,750-751,753,755-756,758-759,761-762,764-765,767-768,770,772,774,776-777,779,797,800-801,869,880,916-1043
+src/instantiate/editorBridge.ts
+  s_4d971f4aa7953f::t_4c69b66bd54b64 1-69
+  s_4d971f4aa7953f::t_41244f5616af5c 70-136
+src/cssDeclarations.ts
+  s_4d971f4aa7953f::t_006d0ce0cd463a 9-10
+  s_4d971f4aa7953f::t_d1f19a2bead0a3 1-8,11-75
+site-template/editor/bridge.ts
+  s_4d971f4aa7953f::t_3b74f1bd4189ad 1-405,410-412
+  s_4d971f4aa7953f::t_6e51723bf9f623 406-409,413-537
+e2e/test.ts
+  s_4d971f4aa7953f::t_9e8f6beeae2a05 1-41
+  s_4d971f4aa7953f::t_7e599d07715f97 42-52
+src/settings/stylesheet.ts
+  s_4d971f4aa7953f::t_e0db69eb087fc8 1-86
+  s_4d971f4aa7953f::t_8352b4b59887c7 87-96
+src/settings/typesModule.ts
+  s_4d971f4aa7953f::t_0d4f679d6acbd6 1-39
+src/writeIfChanged.ts
+  s_4d971f4aa7953f::t_74c67fc6fdbd23 1-18
+  s_4d971f4aa7953f::t_5dd3f0d05daddb 19-40
+src/cli/inspect.ts
+  s_4d971f4aa7953f::t_96becfc6d41e6e 1-31,34-65,78,80-87,90-142
+  s_4d971f4aa7953f::t_78797940b15500 143-160,165-174,186-192,194-203
+src/directives/syntax.ts
+  s_4d971f4aa7953f::t_ee39d011c83287 1-42
+  s_4d971f4aa7953f::t_c7427fcc9b1f2c 43-51
+src/settings/unlayered.ts
+  s_4d971f4aa7953f::t_c8d81ab3e491c8 1-36
+  s_4d971f4aa7953f::t_902b398098a10c 37-39
+src/narrow.ts
+  s_4d971f4aa7953f::t_c167f4d639bd63 3-6
+site-template/plugin-functions/serve.mjs
+  s_4d971f4aa7953f::t_b704eed8e6e058 1-150
+  s_4d971f4aa7953f::t_058f7c238e2c60 151-153
+src/plugins/disable.ts
+  s_4d971f4aa7953f::t_eecadbc97c81f6 1-57
+e2e/pluginBehaviour.spec.ts
+  s_4d971f4aa7953f::t_8755504444ea58 1-711
+  s_4d971f4aa7953f::t_998b221bd6ca0d 712-800
+site-template/plugin-functions/bundle.mjs
+  s_4d971f4aa7953f::t_bddf25b74fd20d 4-6,8,10-19,21-27,29-31,44-56
+  s_4d971f4aa7953f::t_60ff0a105a950f 1-3,7,9,20,28,32-43
+e2e/themeParts.spec.ts
+  s_4d971f4aa7953f::t_731371d9c63733 1-220
+  s_4d971f4aa7953f::t_285bd19d94c95c 221-252
+src/functions/routes.ts
+  s_4d971f4aa7953f::t_ec0d8b2e7106dd 1-148
+  s_4d971f4aa7953f::t_1278a0a248f61d 149-160
+e2e/behaviourPlugin.ts
+  s_4d971f4aa7953f::t_4f07d03f62162c 1-163
+  s_4d971f4aa7953f::t_13ad34d996f957 164-165
+src/blocks.ts
+  s_4d971f4aa7953f::t_3654a231500309 1-72
+src/instantiate/customization.ts
+  s_4d971f4aa7953f::t_dcde8f13e70872 1-52
+e2e/pluginsAdd.spec.ts
+  s_4d971f4aa7953f::t_6ce8f2cb855222 1-102,104-105
+  s_4d971f4aa7953f::t_6b8166ad271ec8 103,106-113
+e2e/tempSite.ts
+  s_4d971f4aa7953f::t_7137ec2ee3a316 78-83
+  s_4d971f4aa7953f::t_c8560c0e31cbfc 17
+e2e/servedDist.ts
+  s_4d971f4aa7953f::t_2474779791d9ef 1-39
+site-template/editor/errors.ts
+  s_4d971f4aa7953f::t_418d3f0506b8fa 1-253,258-259
+  s_4d971f4aa7953f::t_68131c03d4f74c 254-257,260-327
+README.md
+  s_4d971f4aa7953f::t_3ea5e0bb14659f 428-431
+  s_49a8e00e9fd052::t_8e9d95f80b6844 28-41,57-59,125-148,185-187,190-278,332-338,346-384,388-390,400-419
+src/settings/resolve.ts
+  s_4d971f4aa7953f::t_930b6c51f44c2b 1-170,174,176
+  s_4d971f4aa7953f::t_0ba65c26e5b0e7 171-173,175,177-206
+e2e/directiveSchemas.spec.ts
+  s_4d971f4aa7953f::t_228657496856b7 1-356
+  s_4d971f4aa7953f::t_f51ad7a85c7d82 357-671
+src/themes/parts.ts
+  s_4d971f4aa7953f::t_d06c53ad814b88 1-138
+src/plugins/head.ts
+  s_4d971f4aa7953f::t_80674448112c5f 1-369
+  s_4d971f4aa7953f::t_a9e96e85d1c230 370-376
+src/directives/attributes.ts
+  s_4d971f4aa7953f::t_3c6bf132def3aa 1-79
+  s_4d971f4aa7953f::t_1f1a4df5ad2306 80-82
+e2e/pluginsRemove.spec.ts
+  s_4d971f4aa7953f::t_ff23142d7a18d7 1-199
+  s_4d971f4aa7953f::t_6f5e34396f3afa 200-218
+src/plugins/sources.ts
+  s_4d971f4aa7953f::t_2f420bd1ee4f41 1-79
+e2e/devReload.spec.ts
+  s_4d971f4aa7953f::t_7bbc9683037052 1-129,131
+  s_4d971f4aa7953f::t_feb8c3d783a78a 130,132-473
+src/cli/dev.ts
+  s_4d971f4aa7953f::t_3d3831f1cf6398 3-5,7-40,42-50,52-130,134-135,137-139
+  s_4d971f4aa7953f::t_4465de87399a05 1,140-258,260-281,283-304,306-307,309-319,321-351,354-404,408-413,415-423
+src/themes/breakpoints.ts
+  s_4d971f4aa7953f::t_ab9b5eb217a9e1 1-66
+  s_4d971f4aa7953f::t_0b4ce360a6c1ec 67-69
+src/appearance.ts
+  s_4d971f4aa7953f::t_7f222b510a0189 1-22
+  s_4d971f4aa7953f::t_314b03e8f36812 23-31
+src/settings/definitions.ts
+  s_4d971f4aa7953f::t_504a093ce8a760 1-358
+  s_4d971f4aa7953f::t_8cfc6c790d3d38 359-411
+src/options.ts
+  s_4d971f4aa7953f::t_c76230af6a649e 1-62
+  s_4d971f4aa7953f::t_ea02339ea8d69d 63
+e2e/themeSettings.spec.ts
+  s_4d971f4aa7953f::t_6574d62bcee97f 1-549
+  s_4d971f4aa7953f::t_7632203f1cde52 550-641
+e2e/imageBlocks.spec.ts
+  s_4d971f4aa7953f::t_1e0b5768984b03 1-207
+e2e/childProcesses.spec.ts
+  s_4d971f4aa7953f::t_08819ceca982e6 1-126
+e2e/commands.ts
+  s_4d971f4aa7953f::t_486671c7280e48 1-6,59-71
+e2e/containerChildren.spec.ts
+  s_4d971f4aa7953f::t_e83cdac3851ee4 1-217
+e2e/customizedSite.ts
+  s_4d971f4aa7953f::t_3855d693dddcc9 1-72
+e2e/devServer.ts
+  s_4d971f4aa7953f::t_bd32dba072f9b9 1-53
+e2e/doctor.spec.ts
+  s_4d971f4aa7953f::t_9cffac9bb3f514 1,13
+e2e/eject.spec.ts
+  s_4d971f4aa7953f::t_847b7472e9fbf1 1,15
+e2e/init.spec.ts
+  s_4d971f4aa7953f::t_b2c13a131baa78 1,7
+e2e/modes.spec.ts
+  s_4d971f4aa7953f::t_d5be2a57c23413 1,13
+e2e/pluginResolve.spec.ts
+  s_4d971f4aa7953f::t_6168416b6feddd 1,18
+e2e/siteLang.spec.ts
+  s_4d971f4aa7953f::t_daabbfb6279f75 1,12
+e2e/sitePublic.spec.ts
+  s_4d971f4aa7953f::t_e016f28db4965c 1,6
+e2e/siteUrl.spec.ts
+  s_4d971f4aa7953f::t_d672c40d59d2cf 1,12
+e2e/slidesTheme.ts
+  s_4d971f4aa7953f::t_4eaf1b24e48c30 1-50
+e2e/templateBase.spec.ts
+  s_4d971f4aa7953f::t_9fb25e0a51f6e0 1-54
+e2e/themeResolve.spec.ts
+  s_4d971f4aa7953f::t_be00c341aa0547 1,14
+e2e/themeStylesheetAdvice.spec.ts
+  s_4d971f4aa7953f::t_6f73d841dfb9df 1-192
+fixtures/test-theme/Layout.tsx
+  s_4d971f4aa7953f::t_cd7431cb163c40 40,45-50,55-65,76-80
+fixtures/test-theme/components/PostList.tsx
+  s_4d971f4aa7953f::t_cf6cf1a25da011 9
+fixtures/test-theme/directives/Badge.tsx
+  s_4d971f4aa7953f::t_d905937359f7e8 1-22
+fixtures/test-theme/directives/Column.tsx
+  s_4d971f4aa7953f::t_c7b446e9944896 1-10
+fixtures/test-theme/directives/Columns.tsx
+  s_4d971f4aa7953f::t_f423cf1938c019 1-17
+fixtures/test-theme/templates/BlogIndexTemplate.tsx
+  s_4d971f4aa7953f::t_d03e3e330089b2 7
+fixtures/test-theme/templates/HomeTemplate.tsx
+  s_4d971f4aa7953f::t_1d374b6fde380b 7
+fixtures/test-theme/templates/PageTemplate.tsx
+  s_4d971f4aa7953f::t_3d296f121f1382 6
+fixtures/test-theme/templates/PostTemplate.tsx
+  s_4d971f4aa7953f::t_2b7a7c3b44252a 5-11
+fixtures/test-theme/theme.css
+  s_4d971f4aa7953f::t_8e216a5ac3947a 5-15
+fixtures/test-theme/theme.json
+  s_4d971f4aa7953f::t_14139d7c9256bc 13-56,58-129
+site-template/README.md
+  s_4d971f4aa7953f::t_58cc846de1af0a 15-19
+site-template/editor/files.ts
+  s_4d971f4aa7953f::t_474aa291fa1d6e 1
+site-template/editor/narrow.ts
+  s_4d971f4aa7953f::t_4478d4bd265641 1-8
+site-template/editor/sources.ts
+  s_4d971f4aa7953f::t_9f9b2dbb453e2a 1
+site-template/src/App.tsx
+  s_4d971f4aa7953f::t_f9c0a9cf754bef 3-11,35,37-42,69,78
+site-template/src/app.css
+  s_4d971f4aa7953f::t_a22cde71ea776c 3-4,9
+site-template/src/generated/content.ts
+  s_4d971f4aa7953f::t_b8af6b9c810ed2 4,8,23-26
+site-template/src/nefantaris/renderContent.tsx
+  s_4d971f4aa7953f::t_1e34a358a39b6c 2,4-10,16-19,23-28,32,35,38,41,45-56,65,78,96,107,111-115,118-122
+site-template/src/nefantaris/themeSettings.ts
+  s_4d971f4aa7953f::t_2460d56b866c92 1
+site-template/src/nefantaris/types.ts
+  s_4d971f4aa7953f::t_9f3eb0903c7d80 2-4,34-41,50-57,93,101,104-117,119
+site-template/tsconfig.json
+  s_4d971f4aa7953f::t_8f1a1be3cffbfa 23
+src/check/context.ts
+  s_4d971f4aa7953f::t_2c2318e4df3c3e 1,4-16,35-36,43,58-60,80,129-174,190,206-251,257-258,264-266,272,274
+src/check/directives.ts
+  s_4d971f4aa7953f::t_ef4ae3c1834df6 1-82
+src/check/images.ts
+  s_4d971f4aa7953f::t_164a210276fef5 6-7
+src/check/index.ts
+  s_4d971f4aa7953f::t_73aa99359abcb2 3,8-9,18-19,23
+src/check/report.ts
+  s_4d971f4aa7953f::t_e1d6b2a1f69cb9 14-15,19,36,40-46,79-80,82-84
+src/check/rules.ts
+  s_4d971f4aa7953f::t_6f28d1e0822bc6 5-7,19-22,33,42,47,57
+src/check/settings.ts
+  s_4d971f4aa7953f::t_cae42119614865 1-29
+src/check/siteFiles.ts
+  s_4d971f4aa7953f::t_a9c49541f7d979 2-12,14-18,133,150-190
+src/check/styles.ts
+  s_4d971f4aa7953f::t_462c5785baa30a 1-27
+src/cli/build.ts
+  s_4d971f4aa7953f::t_0a1206d4c449ec 3,10-11,17-23
+src/cli/doctor.ts
+  s_4d971f4aa7953f::t_d5ebcf485e8682 11-12,17,19,30-32,39-44
+src/cli/eject.ts
+  s_4d971f4aa7953f::t_8cf36aafc476df 4-5,11,15-27,41-43,45,47-49,59,61-63,65
+src/cli/index.ts
+  s_4d971f4aa7953f::t_8a3f354cbebde9 4-5,19,27-29,32-33,121-155,158-175,209-212
+src/cli/prepareSite.ts
+  s_4d971f4aa7953f::t_9b3a6598bf85e3 2,5-7,10-15,25-31,34-36,40-48,58-60,62,70-86,90-98,100-119,121
+src/cli/themeCheck.ts
+  s_4d971f4aa7953f::t_beab7abeb74e84 1,3-9,16-20,38-119,133-138
+src/cli/themeDev.ts
+  s_4d971f4aa7953f::t_8e25fa610e37dd 1,3,5,11,13,16,19-24,34
+src/config.ts
+  s_4d971f4aa7953f::t_3ea15d7309f675 6-7,28,31,49-64,193,198,200-201
+src/content/index.ts
+  s_4d971f4aa7953f::t_fb92e2473a798a 4,12-19,183-188,191,196-201,216,222-225,230-235,266,296-298,305-306,309
+src/content/markdown.ts
+  s_4d971f4aa7953f::t_b0134f4c6da5b8 7-8,14,21-25,28-36,41,63-70,145-154,344,346,348,372,408-524,540-546,551,567,577-581,584,591,635,655-657,664-666,670-674
+src/content/types.ts
+  s_4d971f4aa7953f::t_86f4e227f0d364 1-2,25-30,39-62,70
+src/instantiate/devPreview.ts
+  s_4d971f4aa7953f::t_3036094b74ff62 1-154
+src/instantiate/eject.ts
+  s_4d971f4aa7953f::t_4c7a2e535117da 3,6,11,17,29,34,39-46,88-96,125,129-136,138-143
+src/instantiate/index.ts
+  s_4d971f4aa7953f::t_8d538fd06c3f3b 4-9,13-14,18-20,22,25-32,36,44-46,53,88-89,95,99,112-115,122-123,125-127,149,157,179-180,186,190-193,196,210-213,216,219-225,227-229,231,233,237,249-251,253,256-260,280-320,328-330,332-359,366
+src/instantiate/pluginHead.ts
+  s_4d971f4aa7953f::t_6a805fa3f4af37 1-48
+src/instantiate/robotsTxt.ts
+  s_4d971f4aa7953f::t_f2aed5147f9839 3,7-8,21-24
+src/instantiate/sitePublic.ts
+  s_4d971f4aa7953f::t_4003b287064ec0 2,4,6,15-18,21,29-35,44,54,75-80,83-90,95,106,111-130
+src/jsonEdit.ts
+  s_4d971f4aa7953f::t_8bc4ff803d4f22 1-215
+src/listFiles.ts
+  s_4d971f4aa7953f::t_9683e68a841116 1-21
+src/plugins/configure.ts
+  s_4d971f4aa7953f::t_0f6643d0665141 1-136
+src/plugins/enable.ts
+  s_4d971f4aa7953f::t_dec8db4c54c5ae 1,3,12,50,64-71
+src/plugins/index.ts
+  s_4d971f4aa7953f::t_fd7959fef41c13 85-99,113,131-134,141-146
+src/plugins/manifest.ts
+  s_4d971f4aa7953f::t_6ce1bb133b8d68 3-7,17-22,27-33,43,46-48,146-163,168-169,171-181
+src/plugins/reference.ts
+  s_4d971f4aa7953f::t_53af8d50e781c6 2,18-42,46-57,68,72-89,91,98-105,127,130-132,134-137,139-143,146,150,153-155,162,168-170,172,175-176,180-208
+src/plugins/resolve.ts
+  s_4d971f4aa7953f::t_2c652794286637 5-10,50-55
+src/plugins/store.ts
+  s_4d971f4aa7953f::t_fe40074aab5e39 2,38
+src/run.ts
+  s_4d971f4aa7953f::t_104293e8f82038 1,8-18,21-24,64-101,109-118,120-125,158
+src/settings/drift.ts
+  s_4d971f4aa7953f::t_7f7947980fba8f 1-167
+src/sources/snapshot.ts
+  s_4d971f4aa7953f::t_43dd289264e90c 10,136-141,151
+src/themes/files.ts
+  s_4d971f4aa7953f::t_12a4ee593d6355 18-22
+src/themes/fixtures.ts
+  s_4d971f4aa7953f::t_97f830dcf807c4 5-10,14-17,24-27,37-39,41,120-171,180-198,200-214,217-225,235-239,344-354,384-400,404-405,419
+src/themes/index.ts
+  s_4d971f4aa7953f::t_75842fa877ec43 2-6,17,61-64,69-72,89-92,111,119,121-123,125-130,132-133,140,143-153,155,157
+src/themes/manifest.ts
+  s_4d971f4aa7953f::t_a5850f63db7839 3,17-21,35,38-39,131-137,142-144,147-148
+src/themes/semanticColors.ts
+  s_4d971f4aa7953f::t_6b26e5994f6dad 1-30
+src/themes/types.ts
+  s_4d971f4aa7953f::t_4492adac684af9 4-8,48,57-60
+src/themes/watch.ts
+  s_4d971f4aa7953f::t_9116b2a6a54499 1-72
+src/themes/workspace.ts
+  s_4d971f4aa7953f::t_d4b666ac66dda9 4,70,75-76,78-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1c0cc157feb86b3be41624f12183f32443a6cf2",
+  "prompts": {},
+  "sessions": {
+    "s_49a8e00e9fd052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a39e8f70d340017b5",
+        "model": "unknown"
+      },
+      "human_author": "adamjsturge <adamjsturge@gmail.com>"
+    },
+    "s_4d971f4aa7953f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8caa4e0b-d8ac-4acf-9411-cfd409cec457",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "adamjsturge <adamjsturge@gmail.com>"
+    }
+  }
+}
