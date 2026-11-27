@@ -20,5 +20,5 @@
             "nefantaris": ["./src/nefantaris/types.ts"]
         }
     },
-    "include": ["src"]
+    "include": ["src", "editor"]
 }

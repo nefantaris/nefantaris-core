@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runNef } from "./commands";
 import { makeTempDir, testThemeDir } from "./tempSite";
+import { test } from "./test";
 
 const readJsonName = async (filePath: string): Promise<unknown> =>
     (JSON.parse(await readFile(filePath, "utf8")) as { name: unknown }).name;

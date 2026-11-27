@@ -1,5 +1,6 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { appendToTopLevelArray } from "../jsonEdit.js";
 import { readManifestObject } from "../manifest.js";
 import { NefantarisError } from "../NefantarisError.js";
 import type { SourceReferenceLabels } from "../sources/reference.js";
@@ -8,7 +9,7 @@ import {
     pluginConfigEntry,
     pluginNames,
     pluginReferenceFrom,
-    readPluginReferences,
+    readSitePlugins,
     type PluginReference,
 } from "./reference.js";
 import { resolvePluginDir } from "./resolve.js";
@@ -46,7 +47,7 @@ export const enablePlugin = async (
         configPath,
         `No nefantaris.json found in ${siteDir}`
     );
-    const existing = readPluginReferences(config, "plugins", configPath);
+    const existing = readSitePlugins(config, configPath).references;
     if (pluginNames(existing).includes(name)) {
         console.log(`${configPath} already enables "${name}"`);
         return;
@@ -60,11 +61,13 @@ export const enablePlugin = async (
             `${join(plugin.pluginDir, "plugin.json")}: "name" is "${plugin.name}" but the plugin was enabled as "${name}" — pass the manifest name to nef plugins add`
         );
     }
-    const plugins = Array.isArray(config.plugins) ? config.plugins : [];
-    const updated = {
-        ...config,
-        plugins: [...plugins, pluginConfigEntry(reference)],
-    };
-    await writeFile(configPath, `${JSON.stringify(updated, null, 4)}\n`);
+    await writeFile(
+        configPath,
+        appendToTopLevelArray(
+            await readFile(configPath, "utf8"),
+            "plugins",
+            pluginConfigEntry(reference)
+        )
+    );
     console.log(`Added "${plugin.name}" to ${configPath}`);
 };

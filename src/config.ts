@@ -3,11 +3,8 @@ import { join } from "node:path";
 import { assertKnownKeys } from "./manifest.js";
 import { readModeDefault, readModeList, type ModeConfig } from "./modes.js";
 import { NefantarisError } from "./NefantarisError.js";
-import { isRecord } from "./narrow.js";
-import {
-    readPluginReferences,
-    type PluginReference,
-} from "./plugins/reference.js";
+import { isJsonObject, isRecord } from "./narrow.js";
+import { readSitePlugins, type PluginReference } from "./plugins/reference.js";
 import {
     imageReferenceRule,
     isImageReference,
@@ -28,8 +25,10 @@ export type SiteConfig = {
     configPath: string;
     name: string;
     theme: SourceReference;
+    themeSettings: Record<string, unknown>;
     nav: NavItem[];
     plugins: PluginReference[];
+    pluginSettings: Record<string, Record<string, unknown>>;
     modes: ModeConfig;
     url?: string;
     image?: string;
@@ -45,6 +44,22 @@ const readTheme = (value: unknown, configPath: string): SourceReference => {
         throw new NefantarisError(`${configPath}: "theme" must be an object`);
     }
     return readSourceReference(value, "theme", configPath);
+};
+
+const readThemeSettingValues = (
+    value: unknown,
+    configPath: string
+): Record<string, unknown> => {
+    const settings = isRecord(value) ? value.settings : undefined;
+    if (settings === undefined) {
+        return {};
+    }
+    if (!isJsonObject(settings)) {
+        throw new NefantarisError(
+            `${configPath}: "theme.settings" must be an object mapping setting names to values`
+        );
+    }
+    return settings;
 };
 
 const readNavItem = (
@@ -175,12 +190,15 @@ export const loadSiteConfig = async (siteDir: string): Promise<SiteConfig> => {
             `${configPath}: "name" must be a non-empty string`
         );
     }
+    const plugins = readSitePlugins(parsed, configPath);
     const config: SiteConfig = {
         configPath,
         name,
         theme: readTheme(theme, configPath),
+        themeSettings: readThemeSettingValues(theme, configPath),
         nav: readNav(nav, "nav", configPath),
-        plugins: readPluginReferences(parsed, "plugins", configPath),
+        plugins: plugins.references,
+        pluginSettings: plugins.settings,
         modes: readModes(modes, configPath),
     };
     const url = readSiteUrl(parsed.url, configPath);

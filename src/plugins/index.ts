@@ -82,6 +82,21 @@ const mergeDependencies = (
     return dependencies;
 };
 
+export const loadPlugin = async (
+    siteDir: string,
+    reference: PluginReference,
+    searchDirs: string[]
+): Promise<PluginManifest> => {
+    const pluginDir = await resolvePluginDir(siteDir, reference, searchDirs);
+    const plugin = await loadPluginManifest(pluginDir);
+    if (plugin.name !== reference.name) {
+        throw new NefantarisError(
+            `${join(pluginDir, "plugin.json")}: "name" is "${plugin.name}" but the plugin was enabled as "${reference.name}" — ${nameMismatchHint(reference)}`
+        );
+    }
+    return plugin;
+};
+
 export const loadPlugins = async ({
     siteDir,
     enabled,
@@ -95,18 +110,7 @@ export const loadPlugins = async ({
     }
     const plugins: PluginManifest[] = [];
     for (const reference of withUnlistedRequirements(enabled, manifest)) {
-        const pluginDir = await resolvePluginDir(
-            siteDir,
-            reference,
-            searchDirs
-        );
-        const plugin = await loadPluginManifest(pluginDir);
-        if (plugin.name !== reference.name) {
-            throw new NefantarisError(
-                `${join(pluginDir, "plugin.json")}: "name" is "${plugin.name}" but the plugin was enabled as "${reference.name}" — ${nameMismatchHint(reference)}`
-            );
-        }
-        plugins.push(plugin);
+        plugins.push(await loadPlugin(siteDir, reference, searchDirs));
     }
     return { plugins, dependencies: mergeDependencies(plugins) };
 };
@@ -124,16 +128,21 @@ const storeAliases = (
             ])
     );
 
-export const resolvePlugins = async ({
-    storeDir,
-    ...options
-}: ResolvePluginsOptions): Promise<ResolvedPlugins> => {
-    const loaded = await loadPlugins(options);
+export const installPlugins = async (
+    loaded: LoadedPlugins,
+    storeDir: string
+): Promise<ResolvedPlugins> => {
     await installPluginDependencies(storeDir, loaded.dependencies);
     const aliases = storeAliases(storeDir, loaded.dependencies);
     const roots = Object.keys(aliases).length === 0 ? [] : [storeDir];
     return { ...loaded, aliases, roots };
 };
+
+export const resolvePlugins = async ({
+    storeDir,
+    ...options
+}: ResolvePluginsOptions): Promise<ResolvedPlugins> =>
+    installPlugins(await loadPlugins(options), storeDir);
 
 export const pluginTsconfigPaths = (
     aliases: Record<string, string>

@@ -1,24 +1,21 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { SiteBlocks } from "../blocks.js";
 import type { SiteConfig } from "../config.js";
 import type { SiteContent } from "../content/index.js";
-import { resolveModes } from "../modes.js";
+import { pluginFunctionsDirName } from "../functions/site.js";
 import { isRecord } from "../narrow.js";
 import { NefantarisError } from "../NefantarisError.js";
 import type { LoadedPlugins } from "../plugins/index.js";
-import { installTheme } from "../themes/index.js";
 import type { ThemeManifest } from "../themes/manifest.js";
+import { editorDirName } from "./editorBridge.js";
 import {
-    copyAssets,
     copyTemplate,
     noGeneratedPlugins,
     skippedTemplateEntries,
-    writeGeneratedContent,
     writeGeneratedPlugins,
-    writeHtmlRootAttributes,
+    writeSiteSources,
 } from "./index.js";
-import { writeRobotsTxt } from "./robotsTxt.js";
-import { copySitePublic, writeSiteFavicon } from "./sitePublic.js";
 
 type EjectSiteOptions = {
     siteDir: string;
@@ -29,13 +26,23 @@ type EjectSiteOptions = {
     manifest: ThemeManifest;
     content: SiteContent;
     plugins: LoadedPlugins;
+    blocks: SiteBlocks;
 };
 
 const ejectSkippedEntries = new Set([
     ...skippedTemplateEntries,
+    pluginFunctionsDirName,
     "package-lock.json",
     "README.md",
 ]);
+
+const tsconfigFileName = "tsconfig.json";
+
+const ejectedTsconfig = (templateTsconfig: string): string =>
+    templateTsconfig.replace(
+        `"include": ["src", "${editorDirName}"]`,
+        '"include": ["src"]'
+    );
 
 const sortedRecord = (
     record: Record<string, unknown>
@@ -78,8 +85,15 @@ dependency are ordinary files and \`package.json\` dependencies.
 Built with React, TypeScript, Vite, Wouter, and Tailwind CSS.
 
 - \`src/theme/\` — the theme components and \`theme.css\`
-- \`src/generated/content.ts\` — the routes, posts, and nav parsed from the
-  content repo
+- \`src/generated/content.ts\` — the routes, posts, nav, and theme settings
+  parsed from the content repo
+- \`src/generated/settings.css\` — the theme settings written as CSS custom
+  properties
+- \`src/custom.css\` — the site's own CSS, loaded after the theme's
+- \`src/plugins/\` — the source of each plugin that provides blocks, when
+  the site enables one
+- \`functions/\` — Cloudflare Pages Functions bundled from the site's
+  plugins, when one provides them; Pages deploys them with the site
 - \`src/nefantaris/\` — contract types, the markdown-tree renderer, head
   handling
 - \`scripts/build.mjs\` — the Vite client and SSR builds, then one
@@ -108,18 +122,25 @@ export const ejectSite = async ({
     manifest,
     content,
     plugins,
+    blocks,
 }: EjectSiteOptions): Promise<void> => {
-    const modes = resolveModes(config, manifest);
     await mkdir(outDir, { recursive: true });
     await copyTemplate(templateDir, outDir, ejectSkippedEntries);
-    await writeHtmlRootAttributes(outDir, config, modes);
-    await installTheme({ siteDir, nefantarisDir: outDir, manifest });
-    await writeGeneratedContent(outDir, config, content, modes);
+    await writeSiteSources(outDir, {
+        siteDir,
+        config,
+        manifest,
+        content,
+        plugins: plugins.plugins,
+        blocks,
+    });
     await writeGeneratedPlugins(outDir, noGeneratedPlugins);
-    await writeRobotsTxt(outDir, config.url);
-    await copySitePublic(siteDir, outDir);
-    await writeSiteFavicon(siteDir, outDir);
-    await copyAssets(siteDir, outDir);
+    await writeFile(
+        join(outDir, tsconfigFileName),
+        ejectedTsconfig(
+            await readFile(join(templateDir, tsconfigFileName), "utf8")
+        )
+    );
     const templatePackageJsonPath = join(templateDir, "package.json");
     await writeFile(
         join(outDir, "package.json"),

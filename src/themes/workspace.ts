@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { symlink } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { siteBlocks } from "../blocks.js";
 import { loadSiteConfig } from "../config.js";
 import { parseSiteContent } from "../content/index.js";
 import { instantiateSite } from "../instantiate/index.js";
@@ -66,13 +67,19 @@ export const prepareThemeWorkspace = async (
         templateDir,
         config: {
             ...config,
-            nav: previewNav(config.nav, coverage, content),
+            nav: previewNav(config.nav, coverage, content, manifest),
         },
         manifest,
         content,
         plugins,
+        blocks: siteBlocks(manifest, plugins.plugins),
+        isEditor: false,
     });
-    await writeThemeTypes(themeDir, pluginTsconfigPaths(plugins.aliases));
+    await writeThemeTypes(
+        themeDir,
+        manifest.settings,
+        pluginTsconfigPaths(plugins.aliases)
+    );
     await linkThemeNodeModules(themeDir);
     return { themeDir, workDir, siteDir, manifest, plugins };
 };

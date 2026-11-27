@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, join, relative, sep } from "node:path";
+import type { DirectiveSchemas } from "../directives/schema.js";
 import { NefantarisError } from "../NefantarisError.js";
 import { imageReferenceRule, isImageReference } from "../siteUrl.js";
 import {
@@ -8,7 +9,14 @@ import {
     type ThemeManifest,
 } from "../themes/manifest.js";
 import { parseMarkdown } from "./markdown.js";
-import type { PageMeta, PostSummary, RouteEntry, SiteMeta } from "./types.js";
+import {
+    publishedContent,
+    type ContentOptions,
+    type PageMeta,
+    type PostSummary,
+    type RouteEntry,
+    type SiteMeta,
+} from "./types.js";
 
 export type SiteContent = {
     routes: RouteEntry[];
@@ -172,14 +180,25 @@ const assertUniqueRoutes = (routes: RouteEntry[]): void => {
     }
 };
 
+type ParseContext = {
+    manifest: ThemeManifest;
+    directiveSchemas: DirectiveSchemas;
+    options: ContentOptions;
+};
+
 const parsePages = async (
     pagesDir: string,
-    manifest: ThemeManifest
+    { manifest, directiveSchemas, options }: ParseContext
 ): Promise<RouteEntry[]> => {
     const routes: RouteEntry[] = [];
     for (const filePath of await collectMarkdownFiles(pagesDir)) {
         const source = await readFile(filePath, "utf8");
-        const { frontmatter, body } = parseMarkdown(source, filePath);
+        const { frontmatter, body, directiveUses } = parseMarkdown(
+            source,
+            filePath,
+            directiveSchemas,
+            options
+        );
         const meta = readMeta(frontmatter, filePath);
         if (meta.draft === true) {
             continue;
@@ -194,17 +213,26 @@ const parsePages = async (
             meta,
             body,
             sourceFile: filePath,
+            directiveUses,
         });
     }
     return routes;
 };
 
-const parsePosts = async (postsDir: string): Promise<SiteContent> => {
+const parsePosts = async (
+    postsDir: string,
+    { directiveSchemas, options }: ParseContext
+): Promise<SiteContent> => {
     const routes: RouteEntry[] = [];
     const posts: PostSummary[] = [];
     for (const filePath of await collectMarkdownFiles(postsDir)) {
         const source = await readFile(filePath, "utf8");
-        const { frontmatter, body } = parseMarkdown(source, filePath);
+        const { frontmatter, body, directiveUses } = parseMarkdown(
+            source,
+            filePath,
+            directiveSchemas,
+            options
+        );
         const meta = readMeta(frontmatter, filePath);
         if (meta.template !== undefined) {
             throw new NefantarisError(
@@ -235,6 +263,7 @@ const parsePosts = async (postsDir: string): Promise<SiteContent> => {
             meta,
             body,
             sourceFile: filePath,
+            directiveUses,
         });
         const summary: PostSummary = {
             route: path,
@@ -264,17 +293,20 @@ const blogIndexRoute = (site: SiteMeta): RouteEntry => ({
 export const parseSiteContent = async (
     siteDir: string,
     site: SiteMeta,
-    manifest: ThemeManifest
+    manifest: ThemeManifest,
+    options: ContentOptions = publishedContent,
+    directiveSchemas: DirectiveSchemas = manifest.directiveSchemas
 ): Promise<SiteContent> => {
     const pagesDir = join(siteDir, "content", "pages");
     const postsDir = join(siteDir, "content", "posts");
     if (!existsSync(pagesDir)) {
         throw new NefantarisError(`${siteDir} has no content/pages directory`);
     }
-    const routes = await parsePages(pagesDir, manifest);
+    const context: ParseContext = { manifest, directiveSchemas, options };
+    const routes = await parsePages(pagesDir, context);
     const posts: PostSummary[] = [];
     if (existsSync(postsDir)) {
-        const parsed = await parsePosts(postsDir);
+        const parsed = await parsePosts(postsDir, context);
         routes.push(...parsed.routes);
         posts.push(...parsed.posts);
         routes.push(blogIndexRoute(site));

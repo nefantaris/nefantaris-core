@@ -1,6 +1,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { contractTypesPath, nefantarisDirName } from "../paths.js";
+import type { SettingDefinitions } from "../settings/definitions.js";
+import {
+    themeSettingsModuleName,
+    themeSettingsModuleSource,
+} from "../settings/typesModule.js";
 
 export const themeWorkDirName = nefantarisDirName;
 export const contractModuleName = "nefantaris";
@@ -40,6 +45,7 @@ const themeTsconfig = (pluginPaths: Record<string, string[]>): string =>
 
 export const writeThemeTypes = async (
     themeDir: string,
+    settings: SettingDefinitions,
     pluginPaths: Record<string, string[]> = {}
 ): Promise<void> => {
     const workDir = join(themeDir, themeWorkDirName);
@@ -47,6 +53,10 @@ export const writeThemeTypes = async (
     await writeFile(
         join(workDir, contractTypesFileName),
         await readFile(contractTypesPath, "utf8")
+    );
+    await writeFile(
+        join(workDir, `${themeSettingsModuleName}.ts`),
+        themeSettingsModuleSource(settings)
     );
     await writeFile(
         join(themeDir, "tsconfig.json"),

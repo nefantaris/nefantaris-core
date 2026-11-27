@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runCommand } from "../run.js";
 
@@ -35,6 +35,7 @@ export const installPluginDependencies = async (
     dependencies: Record<string, string>
 ): Promise<void> => {
     if (Object.keys(dependencies).length === 0) {
+        await rm(storeDir, { recursive: true, force: true });
         return;
     }
     await mkdir(storeDir, { recursive: true });

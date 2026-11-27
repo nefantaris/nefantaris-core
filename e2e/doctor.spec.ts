@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isRecord } from "../src/narrow.js";
@@ -10,6 +10,7 @@ import {
     testThemeDir,
     writeTempSite,
 } from "./tempSite";
+import { test } from "./test";
 
 const localTheme = { source: testThemeDir, version: "local" };
 

@@ -7,7 +7,7 @@ import { nefantarisDirFor } from "../paths.js";
 import { captureCommand } from "../run.js";
 import type { SourceReference } from "./reference.js";
 
-type GitSource = Extract<SourceReference, { kind: "git" }>;
+export type GitSource = Extract<SourceReference, { kind: "git" }>;
 
 export type SnapshotKind = {
     noun: string;
@@ -133,6 +133,12 @@ const fetchSnapshot = async (
     }
 };
 
+export const snapshotDirFor = (
+    siteDir: string,
+    source: GitSource,
+    kind: SnapshotKind
+): string => join(snapshotCacheDir(siteDir, kind), cacheKey(source));
+
 export const resolveSourceDir = async (
     siteDir: string,
     source: SourceReference,
@@ -142,7 +148,7 @@ export const resolveSourceDir = async (
         return resolve(siteDir, source.path);
     }
     const cacheDir = snapshotCacheDir(siteDir, kind);
-    const target = join(cacheDir, cacheKey(source));
+    const target = snapshotDirFor(siteDir, source, kind);
     if (!existsSync(target)) {
         await fetchSnapshot({ source, kind, cacheDir }, target);
     }

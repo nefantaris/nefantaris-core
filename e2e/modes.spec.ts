@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runNef } from "./commands";
@@ -10,6 +10,7 @@ import {
     writeTempSite,
     writeThemeDir,
 } from "./tempSite";
+import { test } from "./test";
 import { waitForHydration } from "./waitForHydration";
 
 const localTheme = { source: testThemeDir, version: "local" };

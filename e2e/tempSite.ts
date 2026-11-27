@@ -14,6 +14,7 @@ import { isRecord } from "../src/narrow.js";
 import type { PluginConfigEntry } from "../src/plugins/reference.js";
 import { runGit } from "./commands";
 import { fixtureSiteDir } from "./fixtureSite";
+import { runningTestTempDirList } from "./test";
 
 export const testThemeDir = fileURLToPath(
     new URL("../fixtures/test-theme", import.meta.url)
@@ -74,8 +75,12 @@ const repoAt = async (repoDir: string, git: Git): Promise<TestRepo> => ({
     headSha: await git("rev-parse", "HEAD"),
 });
 
-export const makeTempDir = (label: string): Promise<string> =>
-    mkdtemp(join(tmpdir(), `nefantaris-${label}-`));
+export const makeTempDir = async (label: string): Promise<string> => {
+    const testTempDirs = runningTestTempDirList();
+    const dir = await mkdtemp(join(tmpdir(), `nefantaris-${label}-`));
+    testTempDirs.push(dir);
+    return dir;
+};
 
 const readJsonObject = async (
     filePath: string

@@ -2,16 +2,29 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { NavItem } from "../config.js";
 import type { SiteContent } from "../content/index.js";
+import type { DirectiveAttributes } from "../directives/attributes.js";
+import type {
+    DirectiveAttribute,
+    DirectiveSchema,
+} from "../directives/schema.js";
+import { directiveSource, escapeLabel } from "../directives/syntax.js";
 import { isRecord } from "../narrow.js";
 import { fixtureSiteDir } from "../paths.js";
 import { pluginConfigEntry } from "../plugins/reference.js";
+import type {
+    SettingDefinitions,
+    SettingValue,
+} from "../settings/definitions.js";
 import { selectableTemplateNames, type ThemeManifest } from "./manifest.js";
 
 const fixtureWorkDirName = "fixture";
 const notFoundPreviewPath = "/nefantaris-not-found-preview";
 
 const copiedFixtureEntries = ["content", "assets", "public", "nefantaris.json"];
-const blockDirectivePattern = /^:{2,3}([A-Za-z][A-Za-z0-9-]*)/gm;
+const blockDirectivePattern = /^[ \t]*:{2,}([A-Za-z][A-Za-z0-9-]*)/gm;
+const sampleImageBody = `![A teal placeholder](/assets/photo-teal.webp)
+
+![An amber placeholder](/assets/photo-amber.webp)`;
 
 export type FixtureCoverage = {
     templates: string[];
@@ -21,8 +34,11 @@ export type FixtureCoverage = {
 const templateRoute = (templateName: string): string =>
     `/templates/${templateName}`;
 
+const blocksRoute = "/directives";
+const blocksLabel = "Blocks";
+
 const directiveRoute = (directiveName: string): string =>
-    `/directives/${directiveName}`;
+    `${blocksRoute}/${directiveName}`;
 
 type CoverageSection = {
     path: string;
@@ -101,7 +117,58 @@ ${frontmatterOrder(section.order)}---
 ${section.body(templateRoute(templateName))}
 `;
 
-const directivePageSource = (directiveName: string): string =>
+const fillerAttributeValue = (attribute: DirectiveAttribute): string => {
+    if (attribute.type === "select") {
+        return attribute.options[0].value;
+    }
+    if (attribute.type === "boolean") {
+        return "true";
+    }
+    if (attribute.type === "image") {
+        return "/assets/photo-teal.webp";
+    }
+    if (attribute.type === "url") {
+        return "/";
+    }
+    return attribute.label;
+};
+
+const previewAttributeValue = (attribute: DirectiveAttribute): string =>
+    String(
+        attribute.example ??
+            attribute.default ??
+            fillerAttributeValue(attribute)
+    );
+
+const pairedAltNames = (schema: DirectiveSchema, names: string[]): string[] =>
+    names.flatMap((name) => {
+        const attribute = schema.attributes[name];
+        return attribute.type === "image" && attribute.alt !== null
+            ? [attribute.alt]
+            : [];
+    });
+
+const previewAttributes = (schema: DirectiveSchema): DirectiveAttributes => {
+    const shown = Object.entries(schema.attributes)
+        .filter(
+            ([, attribute]) => attribute.required || attribute.example !== null
+        )
+        .map(([name]) => name);
+    const withAlt = new Set([...shown, ...pairedAltNames(schema, shown)]);
+    return Object.fromEntries(
+        Object.entries(schema.attributes)
+            .filter(([name]) => withAlt.has(name))
+            .map(([name, attribute]) => [
+                name,
+                previewAttributeValue(attribute),
+            ])
+    );
+};
+
+const directivePageSource = (
+    directiveName: string,
+    schema: DirectiveSchema
+): string =>
     `---
 title: ${directiveName} directive
 description: Generated preview page for the "${directiveName}" directive.
@@ -110,12 +177,51 @@ description: Generated preview page for the "${directiveName}" directive.
 Core generated this page because the fixture corpus does not otherwise use the
 **${directiveName}** directive declared in theme.json.
 
-:::${directiveName}
-![A teal placeholder](/assets/photo-teal.webp)
+${directiveSource(
+    directiveName,
+    schema,
+    previewAttributes(schema),
+    schema.placeholder ?? sampleImageBody,
+    schema.text?.label ?? null
+)}`;
 
-![An amber placeholder](/assets/photo-amber.webp)
-:::
+const oneLine = (text: string): string => text.replaceAll(/\s+/g, " ");
+
+const blockListItem = (
+    directiveName: string,
+    schema: DirectiveSchema
+): string => {
+    const link = `[${escapeLabel(oneLine(schema.label))}](${directiveRoute(directiveName)})`;
+    return schema.description === null
+        ? `- ${link}`
+        : `- ${link}: ${oneLine(schema.description)}`;
+};
+
+const blocksPageSource = (
+    directiveNames: string[],
+    manifest: ThemeManifest
+): string =>
+    `---
+title: ${blocksLabel}
+description: Generated preview pages for the blocks declared in theme.json.
+---
+
+Core generated a preview page for each block the fixture corpus does not
+otherwise use:
+
+${directiveNames
+    .map((name) => blockListItem(name, manifest.directiveSchemas[name]))
+    .join("\n")}
 `;
+
+const settingExamples = (
+    settings: SettingDefinitions
+): Record<string, SettingValue> =>
+    Object.fromEntries(
+        Object.entries(settings).flatMap(([name, definition]) =>
+            definition.example === null ? [] : [[name, definition.example]]
+        )
+    );
 
 const writeFixtureConfig = async (
     siteDir: string,
@@ -126,7 +232,11 @@ const writeFixtureConfig = async (
     const config = isRecord(parsed) ? parsed : {};
     const updated = {
         ...config,
-        theme: { source: manifest.themeDir, version: "local" },
+        theme: {
+            source: manifest.themeDir,
+            version: "local",
+            settings: settingExamples(manifest.settings),
+        },
         plugins: manifest.requires.map(pluginConfigEntry),
     };
     await writeFile(configPath, `${JSON.stringify(updated, null, 4)}\n`);
@@ -231,7 +341,17 @@ export const writeCoveragePages = async (
         await writePage(
             siteDir,
             join("directives", `${directiveName}.md`),
-            directivePageSource(directiveName)
+            directivePageSource(
+                directiveName,
+                manifest.directiveSchemas[directiveName]
+            )
+        );
+    }
+    if (directives.length > 0) {
+        await writePage(
+            siteDir,
+            "directives.md",
+            blocksPageSource(directives, manifest)
         );
     }
     return { templates, directives };
@@ -261,10 +381,28 @@ const withReachableRoutes = (
         return [reachable];
     });
 
+const blocksNav = (
+    directiveNames: string[],
+    manifest: ThemeManifest
+): NavItem[] =>
+    directiveNames.length === 0
+        ? []
+        : [
+              {
+                  label: blocksLabel,
+                  href: blocksRoute,
+                  children: directiveNames.map((name) => ({
+                      label: manifest.directiveSchemas[name].label,
+                      href: directiveRoute(name),
+                  })),
+              },
+          ];
+
 export const previewNav = (
     nav: NavItem[],
     coverage: FixtureCoverage,
-    content: SiteContent
+    content: SiteContent,
+    manifest: ThemeManifest
 ): NavItem[] => [
     ...withReachableRoutes(
         nav,
@@ -278,9 +416,6 @@ export const previewNav = (
             href: `${templateRoute(templateName)}/${section.path}`,
         })),
     })),
-    ...coverage.directives.map((directiveName) => ({
-        label: `${directiveName} directive`,
-        href: directiveRoute(directiveName),
-    })),
+    ...blocksNav(coverage.directives, manifest),
     { label: "404 preview", href: notFoundPreviewPath },
 ];

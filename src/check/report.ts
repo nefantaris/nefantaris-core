@@ -11,9 +11,12 @@ const reportContract = 1;
 
 const groups = [
     { namespace: "site", title: "Site" },
+    { namespace: "settings", title: "Theme settings" },
+    { namespace: "styles", title: "Custom CSS" },
     { namespace: "meta", title: "Meta" },
     { namespace: "links", title: "Links" },
     { namespace: "images", title: "Images" },
+    { namespace: "directives", title: "Blocks" },
     { namespace: "a11y", title: "Accessibility" },
 ];
 
@@ -30,10 +33,17 @@ const compareFindings = (first: Finding, second: Finding): number =>
         severityOrder.indexOf(second.severity) ||
     groupIndex(first) - groupIndex(second) ||
     first.file.localeCompare(second.file) ||
+    (first.line ?? 0) - (second.line ?? 0) ||
     first.rule.localeCompare(second.rule);
 
 const findingIdentity = (finding: Finding): string =>
-    JSON.stringify([finding.rule, finding.file, finding.key, finding.message]);
+    JSON.stringify([
+        finding.rule,
+        finding.file,
+        finding.line,
+        finding.key,
+        finding.message,
+    ]);
 
 const distinct = (findings: Finding[]): Finding[] => {
     const seen = new Set<string>();
@@ -66,10 +76,12 @@ export const reportSummary = ({ errors, advice }: DoctorReport): string =>
     `${plural(errors, "error", "errors")}, ${String(advice)} advice`;
 
 const findingLine = (finding: Finding): string => {
-    const location =
-        finding.key === undefined
+    const file =
+        finding.line === undefined
             ? finding.file
-            : `${finding.file} (${finding.key})`;
+            : `${finding.file}:${String(finding.line)}`;
+    const location =
+        finding.key === undefined ? file : `${file} (${finding.key})`;
     return `  ${finding.severity.padEnd(6)}  ${location}: ${finding.message} [${finding.rule}]`;
 };
 

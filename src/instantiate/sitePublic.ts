@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
-import { cp, readFile, writeFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { listFiles } from "../listFiles.js";
 import { NefantarisError } from "../NefantarisError.js";
+import { copyFileIfChanged, writeFileIfChanged } from "../writeIfChanged.js";
 
 type Favicon = {
     fileName: string;
@@ -10,10 +12,13 @@ type Favicon = {
 
 const unpublishedEntries = new Set(["README.md", ".gitkeep", ".DS_Store"]);
 
-const templateFaviconName = "favicon.svg";
+const templateFavicon: Favicon = {
+    fileName: "favicon.svg",
+    type: "image/svg+xml",
+};
 
 const faviconCandidates: Favicon[] = [
-    { fileName: templateFaviconName, type: "image/svg+xml" },
+    templateFavicon,
     { fileName: "favicon.png", type: "image/png" },
     { fileName: "favicon.webp", type: "image/webp" },
     { fileName: "favicon.ico", type: "image/x-icon" },
@@ -21,7 +26,13 @@ const faviconCandidates: Favicon[] = [
 
 const iconLinkPattern = /<link rel="icon"[^>]*>/;
 
-const sitePublicDir = (siteDir: string): string => join(siteDir, "public");
+export const sitePublicDir = (siteDir: string): string =>
+    join(siteDir, "public");
+
+const publicAssetsEntry = "assets";
+const publicIndexEntry = "index.html";
+
+export const reservedPublicEntries = [publicAssetsEntry, publicIndexEntry];
 
 export const isPublished = (source: string): boolean =>
     !unpublishedEntries.has(basename(source));
@@ -30,7 +41,7 @@ const iconLink = ({ fileName, type }: Favicon): string =>
     `<link rel="icon" type="${type}" href="/${fileName}" />`;
 
 const rejectReservedEntries = (siteDir: string, publicDir: string): void => {
-    const publicAssetsPath = join(publicDir, "assets");
+    const publicAssetsPath = join(publicDir, publicAssetsEntry);
     if (existsSync(publicAssetsPath)) {
         const assetsDir = join(siteDir, "assets");
         throw new NefantarisError(
@@ -40,7 +51,7 @@ const rejectReservedEntries = (siteDir: string, publicDir: string): void => {
             ].join(" ")
         );
     }
-    const publicIndexPath = join(publicDir, "index.html");
+    const publicIndexPath = join(publicDir, publicIndexEntry);
     if (existsSync(publicIndexPath)) {
         const homePageSource = join(siteDir, "content", "pages", "index.md");
         throw new NefantarisError(
@@ -61,24 +72,27 @@ export const copySitePublic = async (
         return;
     }
     rejectReservedEntries(siteDir, publicDir);
-    await cp(publicDir, join(nefantarisDir, "public"), {
-        recursive: true,
-        force: true,
-        filter: isPublished,
-    });
+    for (const path of await sitePublishedFiles(siteDir)) {
+        await copyFileIfChanged(
+            join(publicDir, path),
+            join(nefantarisDir, "public", path)
+        );
+    }
 };
+
+const siteFavicon = (siteDir: string): Favicon | undefined =>
+    faviconCandidates.find(({ fileName }) =>
+        existsSync(join(sitePublicDir(siteDir), fileName))
+    );
+
+export const siteFaviconFileName = (siteDir: string): string | null =>
+    siteFavicon(siteDir)?.fileName ?? null;
 
 export const writeSiteFavicon = async (
     siteDir: string,
     nefantarisDir: string
 ): Promise<void> => {
-    const publicDir = sitePublicDir(siteDir);
-    const favicon = faviconCandidates.find(({ fileName }) =>
-        existsSync(join(publicDir, fileName))
-    );
-    if (favicon === undefined || favicon.fileName === templateFaviconName) {
-        return;
-    }
+    const favicon = siteFavicon(siteDir) ?? templateFavicon;
     const indexHtmlPath = join(nefantarisDir, "index.html");
     const html = await readFile(indexHtmlPath, "utf8");
     if (!iconLinkPattern.test(html)) {
@@ -89,8 +103,28 @@ export const writeSiteFavicon = async (
             ].join(" ")
         );
     }
-    await writeFile(
+    await writeFileIfChanged(
         indexHtmlPath,
         html.replace(iconLinkPattern, iconLink(favicon))
     );
+};
+
+export const isServedPath = (path: string): boolean =>
+    path.split("/").every((segment) => isPublished(segment));
+
+export const sitePublishedFiles = async (siteDir: string): Promise<string[]> =>
+    (await listFiles(sitePublicDir(siteDir))).filter(isServedPath);
+
+export const restoreTemplatePublicFile = async (
+    templateDir: string,
+    nefantarisDir: string,
+    path: string
+): Promise<void> => {
+    const templateFile = join(templateDir, "public", path);
+    const target = join(nefantarisDir, "public", path);
+    if (existsSync(templateFile)) {
+        await copyFileIfChanged(templateFile, target);
+        return;
+    }
+    await rm(target, { force: true });
 };

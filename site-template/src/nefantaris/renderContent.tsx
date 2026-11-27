@@ -1,33 +1,59 @@
 import type { ReactNode } from "react";
-import { createElement, Fragment } from "react";
+import { createElement } from "react";
 import { Link } from "wouter";
-import type { ContentNode, DirectiveComponents } from "./types";
+import type {
+    ContentNode,
+    DirectiveComponents,
+    DirectiveImage,
+    PluginSettings,
+    ThemeSettings,
+} from "./types";
 
 const voidTags = new Set(["img", "hr", "br", "input"]);
 
 const tableScrollRegionLabel = "Table";
 
+const noImages: DirectiveImage[] = [];
+
+const noPluginSettings: PluginSettings = {};
+
 const isRouteHref = (href: string): boolean =>
     href.startsWith("/") && !href.startsWith("/assets/");
+
+type RenderContext = {
+    directives: DirectiveComponents;
+    settings: ThemeSettings;
+    pluginSettingsByBlock: Record<string, PluginSettings>;
+};
 
 const renderNode = (
     node: ContentNode,
     key: number,
-    directives: DirectiveComponents
+    context: RenderContext
 ): ReactNode => {
     if (node.kind === "text") {
-        return <Fragment key={key}>{node.value}</Fragment>;
+        return node.value;
     }
     if (node.kind === "directive") {
-        const Directive = directives[node.name];
+        const Directive = context.directives[node.name];
         if (!Directive) {
             throw new Error(
-                `Unknown directive ":::${node.name}". The theme does not provide a directive named "${node.name}".`
+                `Unknown directive ":::${node.name}". Neither the theme nor an enabled plugin provides a block named "${node.name}".`
             );
         }
         return (
-            <Directive key={key}>
-                {renderContent(node.children, directives)}
+            <Directive
+                key={key}
+                directive={node.name}
+                attributes={node.attributes}
+                images={node.images ?? noImages}
+                settings={context.settings}
+                pluginSettings={
+                    context.pluginSettingsByBlock[node.name] ?? noPluginSettings
+                }
+                {...node.props}
+            >
+                {renderChildren(node.children, context)}
             </Directive>
         );
     }
@@ -36,7 +62,7 @@ const renderNode = (
         if (typeof href === "string" && isRouteHref(href)) {
             return (
                 <Link key={key} href={href} {...anchorProps}>
-                    {renderContent(node.children, directives)}
+                    {renderChildren(node.children, context)}
                 </Link>
             );
         }
@@ -49,7 +75,7 @@ const renderNode = (
                     rel="noopener noreferrer"
                     {...anchorProps}
                 >
-                    {renderContent(node.children, directives)}
+                    {renderChildren(node.children, context)}
                 </a>
             );
         }
@@ -67,7 +93,7 @@ const renderNode = (
                 {createElement(
                     node.tag,
                     node.props,
-                    renderContent(node.children, directives)
+                    renderChildren(node.children, context)
                 )}
             </div>
         );
@@ -78,13 +104,19 @@ const renderNode = (
     return createElement(
         node.tag,
         { key, ...node.props },
-        renderContent(node.children, directives)
+        renderChildren(node.children, context)
     );
 };
 
+const renderChildren = (
+    nodes: ContentNode[],
+    context: RenderContext
+): ReactNode[] => nodes.map((node, index) => renderNode(node, index, context));
+
 export const renderContent = (
     nodes: ContentNode[],
-    directives: DirectiveComponents
-): ReactNode => (
-    <>{nodes.map((node, index) => renderNode(node, index, directives))}</>
-);
+    directives: DirectiveComponents,
+    settings: ThemeSettings,
+    pluginSettingsByBlock: Record<string, PluginSettings>
+): ReactNode =>
+    renderChildren(nodes, { directives, settings, pluginSettingsByBlock });

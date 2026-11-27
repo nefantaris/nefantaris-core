@@ -2,7 +2,12 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { NefantarisError } from "../NefantarisError.js";
 import { packageRoot } from "../paths.js";
-import { resolveSourceDir, type SnapshotKind } from "../sources/snapshot.js";
+import {
+    resolveSourceDir,
+    snapshotDirFor,
+    type GitSource,
+    type SnapshotKind,
+} from "../sources/snapshot.js";
 import type { PluginReference } from "./reference.js";
 
 const pluginSnapshots = (name: string): SnapshotKind => ({
@@ -42,3 +47,9 @@ export const resolvePluginDir = (
     reference.kind === "named"
         ? Promise.resolve(findNamedPluginDir(reference.name, searchDirs))
         : resolveSourceDir(siteDir, reference, pluginSnapshots(reference.name));
+
+export const pluginSnapshotDir = (
+    siteDir: string,
+    name: string,
+    source: GitSource
+): string => snapshotDirFor(siteDir, source, pluginSnapshots(name));

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { resolve } from "node:path";
 import { NefantarisError } from "../NefantarisError.js";
+import { setPluginSetting, unsetPluginSetting } from "../plugins/configure.js";
+import { disablePlugin } from "../plugins/disable.js";
 import { enablePlugin } from "../plugins/enable.js";
 import { runBuild } from "./build.js";
 import { runDev } from "./dev.js";
@@ -14,7 +16,7 @@ import { runThemeDev } from "./themeDev.js";
 const usage = [
     "Usage:",
     "    nef build [siteDir]",
-    "    nef dev [siteDir] [viteArgs...]",
+    "    nef dev [siteDir] [--editor] [viteArgs...]",
     "    nef doctor [siteDir] [--json]",
     "    nef eject [siteDir] [--out <dir>]",
     "    nef init [siteDir] [--theme <source>] [--theme-version <ref>] [--name <site name>]",
@@ -22,7 +24,12 @@ const usage = [
     "    nef theme dev [themeDir] [viteArgs...]",
     "    nef theme check [themeDir]",
     "    nef plugins add <name> [siteDir] [--source <url|path>] [--version <ref>]",
+    "    nef plugins remove <name> [siteDir]",
+    "    nef plugins set <name> <setting> <value> [siteDir]",
+    "    nef plugins unset <name> <setting> [siteDir]",
 ].join("\n");
+
+const editorFlag = "--editor";
 
 type DirAndPassthroughArgs = { dirArg: string; passthroughArgs: string[] };
 
@@ -111,9 +118,61 @@ const runThemeCommand = async (args: string[]): Promise<void> => {
     fail(usage);
 };
 
+const runPluginSetCommand = async (
+    name: string,
+    args: string[]
+): Promise<void> => {
+    const [setting, value, ...rest] = args;
+    if (setting === undefined || value === undefined) {
+        fail(usage);
+        return;
+    }
+    const { dirArg } = parseArgs(rest, {});
+    await setPluginSetting(
+        resolve(process.cwd(), dirArg ?? "."),
+        name,
+        setting,
+        value
+    );
+};
+
+const runPluginUnsetCommand = async (
+    name: string,
+    args: string[]
+): Promise<void> => {
+    const [setting, ...rest] = args;
+    if (setting === undefined) {
+        fail(usage);
+        return;
+    }
+    const { dirArg } = parseArgs(rest, {});
+    await unsetPluginSetting(
+        resolve(process.cwd(), dirArg ?? "."),
+        name,
+        setting
+    );
+};
+
 const runPluginsCommand = async (args: string[]): Promise<void> => {
     const [subcommand, name, ...rest] = args;
-    if (subcommand !== "add" || name === undefined || name.startsWith("-")) {
+    if (name === undefined || name.startsWith("-")) {
+        fail(usage);
+        return;
+    }
+    if (subcommand === "remove") {
+        const { dirArg } = parseArgs(rest, {});
+        await disablePlugin(resolve(process.cwd(), dirArg ?? "."), name);
+        return;
+    }
+    if (subcommand === "set") {
+        await runPluginSetCommand(name, rest);
+        return;
+    }
+    if (subcommand === "unset") {
+        await runPluginUnsetCommand(name, rest);
+        return;
+    }
+    if (subcommand !== "add") {
         fail(usage);
         return;
     }
@@ -147,8 +206,10 @@ try {
     if (command === "build") {
         await runBuild(args[0] ?? ".");
     } else if (command === "dev") {
-        const { dirArg, passthroughArgs } = splitDirAndPassthroughArgs(args);
-        await runDev(dirArg, passthroughArgs);
+        const { dirArg, passthroughArgs } = splitDirAndPassthroughArgs(
+            args.filter((arg) => arg !== editorFlag)
+        );
+        await runDev(dirArg, passthroughArgs, args.includes(editorFlag));
     } else if (command === "init") {
         await runInitCommand(args);
     } else if (command === "inspect") {

@@ -1,20 +1,36 @@
 import { statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { readDirectives, type DirectiveSchemas } from "../directives/schema.js";
+import {
+    collectFunctionRoutes,
+    type FunctionRoute,
+} from "../functions/routes.js";
 import {
     assertContractVersion,
     assertKnownKeys,
-    readComponentMap,
     readContainedPath,
     readManifestName,
     readManifestObject,
 } from "../manifest.js";
 import { NefantarisError } from "../NefantarisError.js";
 import { isRecord } from "../narrow.js";
+import {
+    pluginSettingRules,
+    readSettingDefinitions,
+    type SettingDefinitions,
+} from "../settings/definitions.js";
+import { readPluginHead, type PluginHeadTag } from "./head.js";
 
 export const pluginManifestFileName = "plugin.json";
 export const baselinePackages = ["react", "react-dom", "wouter"];
 
-const providesKeys = ["dependencies", "directives", "hooks", "functions"];
+const providesKeys = [
+    "dependencies",
+    "directives",
+    "hooks",
+    "functions",
+    "head",
+];
 const packageNamePattern =
     /^(?:@[a-z0-9-][a-z0-9._-]*\/)?[a-z0-9-][a-z0-9._-]*$/;
 const exactVersionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -24,8 +40,12 @@ export type PluginManifest = {
     name: string;
     dependencies: Record<string, string>;
     directives: Record<string, string>;
+    directiveSchemas: DirectiveSchemas;
     hooks: string | undefined;
     functions: string | undefined;
+    functionRoutes: FunctionRoute[];
+    head: PluginHeadTag[];
+    settings: SettingDefinitions;
 };
 
 const readProvides = (
@@ -123,23 +143,41 @@ export const loadPluginManifest = async (
     const name = readManifestName(parsed, manifestPath);
     assertContractVersion(parsed, manifestPath);
     const provides = readProvides(parsed, manifestPath);
+    const settings = readSettingDefinitions(
+        parsed.settings,
+        manifestPath,
+        pluginSettingRules
+    );
+    const directives = readDirectives(
+        provides.directives,
+        "provides.directives",
+        manifestPath,
+        pluginDir
+    );
+    const functions = readEntryPath(
+        provides,
+        "functions",
+        true,
+        manifestPath,
+        pluginDir
+    );
     return {
         pluginDir,
         name,
         dependencies: readDependencies(provides, manifestPath),
-        directives: readComponentMap(
-            provides.directives,
-            "provides.directives",
-            manifestPath,
-            pluginDir
-        ),
+        directives: directives.paths,
+        directiveSchemas: directives.schemas,
         hooks: readEntryPath(provides, "hooks", false, manifestPath, pluginDir),
-        functions: readEntryPath(
-            provides,
-            "functions",
-            true,
-            manifestPath,
-            pluginDir
-        ),
+        functions,
+        functionRoutes:
+            functions === undefined
+                ? []
+                : await collectFunctionRoutes({
+                      owner: name,
+                      rootDir: pluginDir,
+                      functionsDir: resolve(pluginDir, functions),
+                  }),
+        head: readPluginHead(provides.head, settings, manifestPath),
+        settings,
     };
 };

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { readdir, readFile, rm } from "node:fs/promises";
 import { join, relative } from "node:path";
@@ -11,6 +11,7 @@ import {
     testThemeDir,
     writeTempSite,
 } from "./tempSite";
+import { test } from "./test";
 
 const themeCacheDir = (siteDir: string): string =>
     join(siteDir, ".nefantaris", "themes");

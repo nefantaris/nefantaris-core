@@ -1,10 +1,12 @@
 @import "tailwindcss";
 @import "./theme/theme.css";
+@import "./generated/settings.css";
+@import "./custom.css";
 
 @source "./**/*.{ts,tsx}";
 
 @layer base {
-    :focus-visible {
+    :where(:focus-visible) {
         outline: 2px solid currentColor;
         outline-offset: 2px;
     }

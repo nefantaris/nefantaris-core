@@ -1,6 +1,14 @@
 import { useEffect } from "react";
 import { Route, Switch, useLocation } from "wouter";
-import { modeSettings, nav, posts, routes, site } from "./generated/content";
+import {
+    modeSettings,
+    nav,
+    pluginSettingsByBlock,
+    posts,
+    routes,
+    settings,
+    site,
+} from "./generated/content";
 import { applyHead, normalizePath, routeForPath } from "./nefantaris/head";
 import { useModeState } from "./nefantaris/modes";
 import { renderContent } from "./nefantaris/renderContent";
@@ -24,8 +32,14 @@ const RoutedTemplate = ({ entry }: RoutedTemplateProps) => {
             meta={entry.meta}
             posts={posts}
             routes={routeSummaries}
+            settings={settings}
         >
-            {renderContent(entry.body, theme.directives)}
+            {renderContent(
+                entry.body,
+                theme.directives,
+                settings,
+                pluginSettingsByBlock
+            )}
         </Template>
     );
 };
@@ -52,6 +66,7 @@ const App = () => {
             currentPath={currentPath}
             template={currentTemplate}
             modes={modes}
+            settings={settings}
         >
             <Switch location={currentPath}>
                 {routes.map((entry) => (
@@ -60,7 +75,7 @@ const App = () => {
                     </Route>
                 ))}
                 <Route>
-                    <theme.notFound site={site} />
+                    <theme.notFound site={site} settings={settings} />
                 </Route>
             </Switch>
         </theme.Layout>

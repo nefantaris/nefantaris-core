@@ -2,6 +2,9 @@ export type Severity = "error" | "advice";
 
 export const ruleSeverities = {
     "site/parse": "error",
+    "settings/unknown": "advice",
+    "settings/invalid-value": "advice",
+    "styles/unknown-part": "advice",
     "meta/no-url": "advice",
     "meta/no-og-image": "advice",
     "meta/description-missing": "advice",
@@ -13,6 +16,10 @@ export const ruleSeverities = {
     "images/large-file": "advice",
     "images/large-dimensions": "advice",
     "images/unreferenced-asset": "advice",
+    "directives/missing-attribute": "advice",
+    "directives/missing-text": "advice",
+    "directives/invalid-attribute": "advice",
+    "directives/non-image-body": "advice",
     "a11y/empty-alt": "advice",
     "a11y/heading-skip": "advice",
     "a11y/vague-link-text": "advice",
@@ -23,6 +30,7 @@ export type RuleId = keyof typeof ruleSeverities;
 export type FindingLocation = {
     file: string;
     key?: string;
+    line?: number;
 };
 
 export type Finding = {
@@ -31,11 +39,12 @@ export type Finding = {
     message: string;
     file: string;
     key?: string;
+    line?: number;
 };
 
 export const finding = (
     rule: RuleId,
-    { file, key }: FindingLocation,
+    { file, key, line }: FindingLocation,
     message: string
 ): Finding => {
     const result: Finding = {
@@ -45,5 +54,6 @@ export const finding = (
         file,
     };
     if (key !== undefined) result.key = key;
+    if (line !== undefined) result.line = line;
     return result;
 };

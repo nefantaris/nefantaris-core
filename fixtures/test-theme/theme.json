@@ -10,7 +10,121 @@
         "blogIndex": "templates/BlogIndexTemplate.tsx"
     },
     "directives": {
-        "gallery": "directives/Gallery.tsx"
+        "gallery": "directives/Gallery.tsx",
+        "columns": {
+            "path": "directives/Columns.tsx",
+            "label": "Columns",
+            "description": "Blocks of content side by side.",
+            "body": "markdown",
+            "placeholder": ":::column{heading=\"Left\"}\nThe left column.\n:::\n\n:::column{heading=\"Right\"}\nThe right column.\n:::",
+            "attributes": {
+                "gap": {
+                    "type": "select",
+                    "label": "Gap",
+                    "options": [
+                        { "value": "narrow", "label": "Narrow" },
+                        { "value": "wide", "label": "Wide" }
+                    ],
+                    "default": "narrow"
+                }
+            }
+        },
+        "column": {
+            "path": "directives/Column.tsx",
+            "label": "Column",
+            "attributes": {
+                "heading": {
+                    "type": "text",
+                    "label": "Heading",
+                    "required": true
+                }
+            }
+        },
+        "badge": {
+            "path": "directives/Badge.tsx",
+            "label": "Badge",
+            "body": "none",
+            "attributes": {
+                "href": { "type": "url", "label": "Link" },
+                "icon": { "type": "image", "label": "Icon" },
+                "highlighted": {
+                    "type": "boolean",
+                    "label": "Highlighted",
+                    "default": false
+                }
+            }
+        }
     },
-    "modes": ["light", "dark"]
+    "modes": ["light", "dark"],
+    "parts": {
+        "site-header": { "label": "Header" },
+        "site-name": { "label": "Site name" },
+        "nav": { "label": "Navigation" },
+        "main": { "label": "Main area" },
+        "content": {
+            "label": "Page content",
+            "description": "The rendered markdown of every page and post."
+        },
+        "post-header": { "label": "Post header" },
+        "post-list": { "label": "Post list" },
+        "site-footer": { "label": "Footer" }
+    },
+    "settings": {
+        "inkColor": {
+            "type": "color",
+            "label": "Text colour",
+            "group": "Colours",
+            "css": "--color-ink",
+            "default": "#171717"
+        },
+        "linkColor": {
+            "type": "color",
+            "label": "Link colour",
+            "group": "Colours",
+            "css": "--color-link",
+            "default": { "light": "#1d4ed8", "dark": "#1d4ed8" }
+        },
+        "font": {
+            "type": "select",
+            "label": "Font",
+            "group": "Typography",
+            "css": "--font-sans",
+            "options": [
+                {
+                    "value": "system",
+                    "label": "System",
+                    "css": "ui-sans-serif, system-ui, sans-serif"
+                },
+                {
+                    "value": "serif",
+                    "label": "Serif",
+                    "css": "Georgia, \"Times New Roman\", serif"
+                }
+            ],
+            "default": "system"
+        },
+        "width": {
+            "type": "select",
+            "label": "Page width",
+            "group": "Layout",
+            "options": [
+                { "value": "narrow", "label": "Narrow" },
+                { "value": "wide", "label": "Wide" }
+            ],
+            "default": "narrow"
+        },
+        "showRouteList": {
+            "type": "boolean",
+            "label": "List every page in the footer",
+            "group": "Layout",
+            "default": true
+        },
+        "tagline": {
+            "type": "text",
+            "label": "Tagline",
+            "description": "A line under the site name.",
+            "default": ""
+        },
+        "logo": { "type": "image", "label": "Logo", "default": null }
+    }
 }

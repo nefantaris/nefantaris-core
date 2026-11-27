@@ -8,14 +8,15 @@ import {
     type DoctorReport,
 } from "../check/index.js";
 import { parseSiteContent, type SiteContent } from "../content/index.js";
-import { loadSiteManifest, type LoadedSiteManifest } from "./prepareSite.js";
+import { publishedContent } from "../content/types.js";
+import { loadSitePlugins, type LoadedSitePlugins } from "./prepareSite.js";
 
 const contentDirName = "content";
 
 const doctorSite = async (siteDir: string): Promise<DoctorReport> => {
-    let loaded: LoadedSiteManifest;
+    let loaded: LoadedSitePlugins;
     try {
-        loaded = await loadSiteManifest(siteDir);
+        loaded = await loadSitePlugins(siteDir);
     } catch (error) {
         return doctorReport([
             parseFailureFinding(error, siteDir, { file: configFileName }),
@@ -26,14 +27,21 @@ const doctorSite = async (siteDir: string): Promise<DoctorReport> => {
         content = await parseSiteContent(
             siteDir,
             loaded.config,
-            loaded.manifest
+            loaded.manifest,
+            publishedContent,
+            loaded.blocks.schemas
         );
     } catch (error) {
         return doctorReport([
             parseFailureFinding(error, siteDir, { file: contentDirName }),
         ]);
     }
-    return checkSite({ siteDir, ...loaded, content });
+    return checkSite({
+        siteDir,
+        ...loaded,
+        plugins: loaded.plugins.plugins,
+        content,
+    });
 };
 
 export const runDoctor = async (

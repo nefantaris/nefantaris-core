@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { collectThemeFiles } from "./files.js";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
+import { listFiles } from "../listFiles.js";
+import { copyFileIfChanged, writeFileIfChanged } from "../writeIfChanged.js";
+import { childThemeDirFor, collectThemeFiles } from "./files.js";
 import {
     notFoundTemplateName,
     themeModuleFileName,
@@ -12,6 +14,7 @@ type InstallThemeOptions = {
     siteDir: string;
     nefantarisDir: string;
     manifest: ThemeManifest;
+    pluginBlocks: Record<string, string>;
 };
 
 type ThemeImport = { identifier: string; specifier: string };
@@ -55,11 +58,18 @@ const recordLines = (
     ];
 };
 
-const themeModuleSource = (manifest: ThemeManifest): string => {
+const themeModuleSource = (
+    manifest: ThemeManifest,
+    pluginBlocks: Record<string, string>
+): string => {
     const templates = Object.entries(manifest.templates).filter(
         ([name]) => name !== notFoundTemplateName
     );
     const directives = Object.entries(manifest.directives);
+    const blocks = [
+        ...directives.map(([name]) => name),
+        ...Object.keys(pluginBlocks),
+    ];
     const imports: ThemeImport[] = [
         { identifier: "Layout", specifier: moduleSpecifier(manifest.layout) },
         {
@@ -75,6 +85,10 @@ const themeModuleSource = (manifest: ThemeManifest): string => {
         ...directives.map(([name, path]) => ({
             identifier: directiveIdentifier(name),
             specifier: moduleSpecifier(path),
+        })),
+        ...Object.entries(pluginBlocks).map(([name, specifier]) => ({
+            identifier: directiveIdentifier(name),
+            specifier,
         })),
     ].sort((first, second) => first.specifier.localeCompare(second.specifier));
     return [
@@ -94,7 +108,7 @@ const themeModuleSource = (manifest: ThemeManifest): string => {
         ),
         ...recordLines(
             "directives",
-            directives.map(([name]) => [name, directiveIdentifier(name)]),
+            blocks.map((name) => [name, directiveIdentifier(name)]),
             "    "
         ),
         "};",
@@ -102,32 +116,44 @@ const themeModuleSource = (manifest: ThemeManifest): string => {
     ].join("\n");
 };
 
-const copyThemeFiles = async (
+export const installedThemeSources = async (
     themeDir: string,
-    target: string
-): Promise<void> => {
-    await mkdir(target, { recursive: true });
+    childThemeDir: string
+): Promise<Map<string, string>> => {
+    const sources = new Map<string, string>();
     for (const file of await collectThemeFiles(themeDir)) {
-        const destination = join(target, file);
-        await mkdir(dirname(destination), { recursive: true });
-        await cp(join(themeDir, file), destination);
+        sources.set(file, join(themeDir, file));
     }
+    if (existsSync(childThemeDir)) {
+        for (const file of await collectThemeFiles(childThemeDir)) {
+            sources.set(file, join(childThemeDir, file));
+        }
+    }
+    sources.delete(themeModuleFileName);
+    return sources;
 };
 
 export const installTheme = async ({
     siteDir,
     nefantarisDir,
     manifest,
+    pluginBlocks,
 }: InstallThemeOptions): Promise<void> => {
     const target = join(nefantarisDir, "src", "theme");
-    await rm(target, { recursive: true, force: true });
-    await copyThemeFiles(manifest.themeDir, target);
-    const childThemeDir = join(siteDir, "child-theme");
-    if (existsSync(childThemeDir)) {
-        await cp(childThemeDir, target, { recursive: true, force: true });
+    const sources = await installedThemeSources(
+        manifest.themeDir,
+        childThemeDirFor(siteDir)
+    );
+    for (const [file, source] of sources) {
+        await copyFileIfChanged(source, join(target, file));
     }
-    await writeFile(
+    for (const file of await listFiles(target)) {
+        if (file !== themeModuleFileName && !sources.has(file)) {
+            await rm(join(target, file));
+        }
+    }
+    await writeFileIfChanged(
         join(target, themeModuleFileName),
-        themeModuleSource(manifest)
+        themeModuleSource(manifest, pluginBlocks)
     );
 };

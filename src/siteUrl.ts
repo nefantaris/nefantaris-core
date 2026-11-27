@@ -53,3 +53,27 @@ export const isImageReference = (value: string): boolean => {
 
 export const absoluteSiteUrl = (siteUrl: string, path: string): string =>
     new URL(path, siteUrl).href;
+
+const linkProtocols = new Set([...webProtocols, "mailto:"]);
+
+export const sitePathOrHttpsUrl =
+    'a path starting with "/" such as "/assets/logo.webp" or an absolute https URL';
+
+export const sitePathOrHttpsRule = `must be ${sitePathOrHttpsUrl}`;
+
+export const routeOrUrlRule =
+    'must be a path starting with "/" such as "/about" or an absolute URL';
+
+const isSitePath = (value: string): boolean =>
+    value.startsWith("/") && !value.startsWith("//");
+
+export const isSitePathOrHttpsUrl = (value: string): boolean =>
+    isSitePath(value) || parseUrl(value)?.protocol === "https:";
+
+export const isRouteOrUrl = (value: string): boolean => {
+    const protocol = parseUrl(value)?.protocol;
+    return (
+        isSitePath(value) ||
+        (protocol !== undefined && linkProtocols.has(protocol))
+    );
+};

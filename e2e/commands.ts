@@ -1,4 +1,9 @@
-import { execFile, type ExecFileException } from "node:child_process";
+import {
+    execFile,
+    spawn,
+    type ChildProcess,
+    type ExecFileException,
+} from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -51,3 +56,16 @@ export const runNpm = (args: string[], cwd: string): Promise<CommandResult> =>
 
 export const runGit = (args: string[], cwd: string): Promise<CommandResult> =>
     run("git", args, cwd);
+
+const spawnDetached = (args: string[]): ChildProcess =>
+    spawn(process.execPath, args, {
+        cwd: coreDir,
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+    });
+
+export const spawnNef = (args: string[]): ChildProcess =>
+    spawnDetached([tsxCli, nefEntry, ...args]);
+
+export const spawnNefInProcess = (args: string[]): ChildProcess =>
+    spawnDetached(["--import", "tsx", nefEntry, ...args]);

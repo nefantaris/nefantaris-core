@@ -37,18 +37,32 @@ const Layout = ({
     currentPath,
     template,
     modes,
+    settings,
     children,
 }: LayoutProps) => (
     <div
         data-template={template}
-        className="bg-paper text-ink mx-auto min-h-screen max-w-3xl p-4"
+        data-width={settings.width}
+        className={
+            settings.width === "wide"
+                ? "bg-paper text-ink mx-auto min-h-screen max-w-5xl p-4"
+                : "bg-paper text-ink mx-auto min-h-screen max-w-3xl p-4"
+        }
     >
         <a href="#main-content" className="sr-only focus:not-sr-only">
             Skip to main content
         </a>
-        <header>
-            <p>{site.name}</p>
-            <nav aria-label="Main" className="flex gap-3">
+        <header data-part="site-header">
+            <p data-part="site-name">
+                {settings.logo !== null && (
+                    <img src={settings.logo} alt="" className="size-6" />
+                )}
+                {site.name}
+            </p>
+            {settings.tagline !== "" && (
+                <p data-tagline="">{settings.tagline}</p>
+            )}
+            <nav aria-label="Main" data-part="nav" className="flex gap-3">
                 {nav.map((item) => (
                     <NavLink
                         key={item.href}
@@ -59,9 +73,11 @@ const Layout = ({
             </nav>
             {modes.available.length > 1 && <ModeSwitch modes={modes} />}
         </header>
-        <main id="main-content">{children}</main>
-        <footer>
-            <nav aria-label="All routes">
+        <main id="main-content" data-part="main">
+            {children}
+        </main>
+        <footer data-part="site-footer">
+            <nav aria-label="All routes" hidden={!settings.showRouteList}>
                 <ul>
                     {routes.map((route) => (
                         <li

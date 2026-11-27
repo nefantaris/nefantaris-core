@@ -1,4 +1,7 @@
 import type { ComponentType, PropsWithChildren } from "react";
+import type { ThemeSettings } from "./themeSettings";
+
+export type { ThemeSettings };
 
 export type SiteMeta = { name: string; url?: string; image?: string };
 
@@ -28,6 +31,14 @@ export type PostSummary = {
 
 export type ElementProps = Record<string, string | boolean>;
 
+export type DirectiveAttributes = Record<string, string>;
+
+export type DirectiveImage = {
+    src: string;
+    alt: string;
+    title: string | null;
+};
+
 export type ContentNode =
     | { kind: "text"; value: string }
     | {
@@ -36,7 +47,14 @@ export type ContentNode =
           props: ElementProps;
           children: ContentNode[];
       }
-    | { kind: "directive"; name: string; children: ContentNode[] };
+    | {
+          kind: "directive";
+          name: string;
+          attributes: DirectiveAttributes;
+          children: ContentNode[];
+          images?: DirectiveImage[];
+          props?: ElementProps;
+      };
 
 export type RouteEntry = {
     path: string;
@@ -72,6 +90,7 @@ export type LayoutProps = PropsWithChildren<{
     currentPath: string;
     template: string | undefined;
     modes: ModeState;
+    settings: ThemeSettings;
 }>;
 
 export type TemplateProps = PropsWithChildren<{
@@ -79,14 +98,25 @@ export type TemplateProps = PropsWithChildren<{
     meta: PageMeta;
     posts: PostSummary[];
     routes: RouteSummary[];
+    settings: ThemeSettings;
 }>;
 
-export type NotFoundProps = { site: SiteMeta };
+export type NotFoundProps = { site: SiteMeta; settings: ThemeSettings };
 
-export type DirectiveComponents = Record<
-    string,
-    ComponentType<PropsWithChildren>
->;
+export type PluginSettingValue =
+    string | boolean | null | { light: string; dark: string };
+
+export type PluginSettings = Record<string, PluginSettingValue>;
+
+export type DirectiveProps = PropsWithChildren<{
+    directive: string;
+    attributes: DirectiveAttributes;
+    images: DirectiveImage[];
+    settings: ThemeSettings;
+    pluginSettings: PluginSettings;
+}>;
+
+export type DirectiveComponents = Record<string, ComponentType<DirectiveProps>>;
 
 export type Theme = {
     Layout: ComponentType<LayoutProps>;

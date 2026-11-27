@@ -2,6 +2,17 @@
     --color-ink: #171717;
     --color-paper: #fafafa;
     --color-link: #1d4ed8;
+
+    --color-brand-primary: #1d4ed8;
+    --color-brand-primaryHover: #1e40af;
+    --color-brand-onPrimary: #ffffff;
+    --color-brand-text: #171717;
+    --color-brand-muted: #525252;
+    --color-brand-background: #fafafa;
+    --color-brand-surface: #f0f0f0;
+    --color-brand-border: #d4d4d4;
+    --color-brand-danger: #b91c1c;
+    --color-brand-onDanger: #ffffff;
 }
 
 [data-table-scroll] {

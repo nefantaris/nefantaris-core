@@ -1,8 +1,10 @@
-import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { absoluteSiteUrl } from "../siteUrl.js";
+import { writeFileIfChanged } from "../writeIfChanged.js";
 
 const sitemapPath = "/sitemap.xml";
+
+export const robotsTxtFileName = "robots.txt";
 
 const robotsTxt = (siteUrl: string | undefined): string => {
     const lines = ["User-agent: *", "Allow: /"];
@@ -16,7 +18,8 @@ export const writeRobotsTxt = async (
     nefantarisDir: string,
     siteUrl: string | undefined
 ): Promise<void> => {
-    const publicDir = join(nefantarisDir, "public");
-    await mkdir(publicDir, { recursive: true });
-    await writeFile(join(publicDir, "robots.txt"), robotsTxt(siteUrl));
+    await writeFileIfChanged(
+        join(nefantarisDir, "public", robotsTxtFileName),
+        robotsTxt(siteUrl)
+    );
 };

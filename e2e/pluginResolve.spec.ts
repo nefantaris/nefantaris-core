@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -15,6 +15,7 @@ import {
     writeTestPlugin,
     writeThemeDir,
 } from "./tempSite";
+import { test } from "./test";
 
 const localTheme = { source: testThemeDir, version: "local" };
 const dateFnsVersion = testPluginDependencies["date-fns"];

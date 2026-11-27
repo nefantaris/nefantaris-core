@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { readDirectives, type DirectiveSchemas } from "../directives/schema.js";
 import {
     assertContractVersion,
     readComponentMap,
@@ -13,6 +14,11 @@ import {
     readPluginReferences,
     type PluginRequirement,
 } from "../plugins/reference.js";
+import {
+    readSettingDefinitions,
+    type SettingDefinitions,
+} from "../settings/definitions.js";
+import { readThemeParts, type ThemeParts } from "./parts.js";
 
 export const themeManifestFileName = "theme.json";
 export const themeStylesheetFileName = "theme.css";
@@ -26,8 +32,11 @@ export type ThemeManifest = {
     layout: string;
     templates: Record<string, string>;
     directives: Record<string, string>;
+    directiveSchemas: DirectiveSchemas;
     modes: Mode[];
     requires: PluginRequirement[];
+    settings: SettingDefinitions;
+    parts: ThemeParts;
 };
 
 const readTemplates = (
@@ -119,19 +128,24 @@ export const loadThemeManifest = async (
         );
     }
     assertThemeShape(themeDir, manifestPath);
+    const templates = readTemplates(parsed, manifestPath, themeDir);
+    const directives = readDirectives(
+        parsed.directives,
+        "directives",
+        manifestPath,
+        themeDir
+    );
     return {
         themeDir,
         name,
         layout: readContainedPath(layout, "layout", manifestPath, themeDir),
-        templates: readTemplates(parsed, manifestPath, themeDir),
-        directives: readComponentMap(
-            parsed.directives,
-            "directives",
-            manifestPath,
-            themeDir
-        ),
+        templates,
+        directives: directives.paths,
+        directiveSchemas: directives.schemas,
         modes: readModes(parsed, manifestPath),
         requires: readRequires(parsed, manifestPath),
+        settings: readSettingDefinitions(parsed.settings, manifestPath),
+        parts: readThemeParts(parsed.parts, manifestPath),
     };
 };
 

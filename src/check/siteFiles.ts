@@ -1,9 +1,21 @@
 import { existsSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
-import { extname, join, relative, sep } from "node:path";
-import { isPublished } from "../instantiate/sitePublic.js";
+import { readFile } from "node:fs/promises";
+import { extname, join, relative } from "node:path";
+import type { SiteConfig } from "../config.js";
+import {
+    isServedPath,
+    reservedPublicEntries,
+    siteFaviconFileName,
+    sitePublicDir,
+    sitePublishedFiles,
+} from "../instantiate/sitePublic.js";
+import { listFiles, toPosix } from "../listFiles.js";
 import { templateDir } from "../paths.js";
-import { collectThemeFiles, withExtensions } from "../themes/files.js";
+import {
+    childThemeDirFor,
+    collectThemeFiles,
+    withExtensions,
+} from "../themes/files.js";
 
 export const assetsUrlPrefix = "/assets/";
 
@@ -35,29 +47,8 @@ const publicTextNames = new Set(["_headers", "_redirects"]);
 
 const assetReferencePattern = /\/assets\/[^\s"'`()<>[\]{},;?#]+/g;
 
-const toPosix = (path: string): string => path.split(sep).join("/");
-
 export const sitePath = (siteDir: string, filePath: string): string =>
     toPosix(relative(siteDir, filePath));
-
-const listFiles = async (dir: string): Promise<string[]> => {
-    if (!existsSync(dir)) {
-        return [];
-    }
-    const entries = await readdir(dir, {
-        recursive: true,
-        withFileTypes: true,
-    });
-    return entries
-        .filter((entry) => entry.isFile())
-        .map((entry) =>
-            toPosix(relative(dir, join(entry.parentPath, entry.name)))
-        )
-        .sort();
-};
-
-export const isServedPath = (path: string): boolean =>
-    path.split("/").every((segment) => isPublished(segment));
 
 export const loadSiteFiles = async (
     siteDir: string,
@@ -139,7 +130,7 @@ export const assetReferencesOutsideContent = async (
     siteDir: string,
     themeDir: string
 ): Promise<string[]> => {
-    const childThemeDir = join(siteDir, "child-theme");
+    const childThemeDir = childThemeDirFor(siteDir);
     const publicDir = join(siteDir, "public");
     const themeFiles = withExtensions(
         await collectThemeFiles(themeDir),
@@ -155,4 +146,45 @@ export const assetReferencesOutsideContent = async (
         .filter(isPublicTextFile)
         .map((file) => join(publicDir, file));
     return referencesIn([...themeFiles, ...childThemeFiles, ...publicFiles]);
+};
+
+export type PublicInventory = {
+    files: string[];
+    reserved: string[];
+    hasRobotsTxt: boolean;
+    hasRedirects: boolean;
+    hasOgImage: boolean;
+    favicon: string | null;
+};
+
+const isShipped = (
+    reference: string,
+    files: SiteFiles,
+    siteUrl: string | undefined
+): boolean => {
+    const path = localPath(reference, "/", siteUrl);
+    return (
+        path === undefined ||
+        files.assetPaths.has(path) ||
+        files.rootFilePaths.has(path)
+    );
+};
+
+export const publicInventory = async (
+    siteDir: string,
+    { url, image }: Pick<SiteConfig, "url" | "image">
+): Promise<PublicInventory> => {
+    const publicDir = sitePublicDir(siteDir);
+    const files = await sitePublishedFiles(siteDir);
+    const siteFiles = await loadSiteFiles(siteDir, url);
+    return {
+        files,
+        reserved: reservedPublicEntries.filter((entry) =>
+            existsSync(join(publicDir, entry))
+        ),
+        hasRobotsTxt: files.includes("robots.txt"),
+        hasRedirects: files.includes("_redirects"),
+        hasOgImage: image !== undefined && isShipped(image, siteFiles, url),
+        favicon: siteFaviconFileName(siteDir),
+    };
 };

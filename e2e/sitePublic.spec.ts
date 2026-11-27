@@ -1,8 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runNef } from "./commands";
 import { makeTempDir, testThemeDir, writeTempSite } from "./tempSite";
+import { test } from "./test";
 
 const localTheme = { source: testThemeDir, version: "local" };
 

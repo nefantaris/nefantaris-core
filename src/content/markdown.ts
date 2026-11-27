@@ -4,25 +4,41 @@ import type {
     FootnoteDefinition,
     List,
     ListItem,
+    Nodes,
+    PhrasingContent,
     Root,
     RootContent,
     Table,
     TableRow,
 } from "mdast";
-import type {} from "mdast-util-directive";
+import type { ContainerDirective, LeafDirective } from "mdast-util-directive";
 import remarkDirective from "remark-directive";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { parse as parseYaml, YAMLError } from "yaml";
+import {
+    renderedAttributes,
+    type DirectiveAttributes,
+} from "../directives/attributes.js";
+import type { DirectiveSchemas } from "../directives/schema.js";
 import { NefantarisError } from "../NefantarisError.js";
 import { isRecord } from "../narrow.js";
-import type { ContentNode, ElementProps } from "./types.js";
+import {
+    publishedContent,
+    sourceLineAttribute,
+    type ContentNode,
+    type ContentOptions,
+    type DirectiveImage,
+    type DirectiveUse,
+    type ElementProps,
+} from "./types.js";
 
 export type ParsedMarkdown = {
     frontmatter: Record<string, unknown>;
     body: ContentNode[];
+    directiveUses: DirectiveUse[];
 };
 
 type FootnoteUsage = {
@@ -44,6 +60,14 @@ type ReferenceTargets = {
 type ConversionContext = ReferenceTargets & {
     filePath: string;
     footnoteUsage: FootnoteUsage[];
+    directiveSchemas: DirectiveSchemas;
+    directiveUses: DirectiveUse[];
+    sourceLines: boolean;
+};
+
+type ImageList = {
+    images: DirectiveImage[];
+    hasNonImageBody: boolean;
 };
 
 const footnotesLabelId = "footnotes-label";
@@ -117,6 +141,16 @@ const element = (
 ): ContentNode => ({ kind: "element", tag, props, children });
 
 const text = (value: string): ContentNode => ({ kind: "text", value });
+
+const sourceLineProps = (
+    node: Nodes,
+    context: ConversionContext
+): ElementProps => {
+    const line = node.position?.start.line;
+    return context.sourceLines && line !== undefined
+        ? { [sourceLineAttribute]: String(line) }
+        : {};
+};
 
 const linkProps = (
     url: string,
@@ -307,10 +341,11 @@ const convertListItem = (
         node.spread !== true
             ? convertNodes(first.children, context)
             : convertNodes(node.children, context);
+    const lineProps = sourceLineProps(node, context);
     if (typeof node.checked !== "boolean") {
-        return element("li", {}, blocks);
+        return element("li", lineProps, blocks);
     }
-    return element("li", { "data-task-item": "" }, [
+    return element("li", { ...lineProps, "data-task-item": "" }, [
         element(
             "input",
             {
@@ -334,7 +369,7 @@ const convertTableRow = (
 ): ContentNode =>
     element(
         "tr",
-        {},
+        sourceLineProps(row, context),
         row.children.map((cell, index) =>
             element(
                 isHeader ? "th" : "td",
@@ -370,7 +405,123 @@ const convertTable = (
             )
         );
     }
-    return [element("table", {}, sections)];
+    return [element("table", sourceLineProps(node, context), sections)];
+};
+
+const authoredAttributes = (
+    attributes: ContainerDirective["attributes"]
+): DirectiveAttributes =>
+    Object.fromEntries(
+        Object.entries(attributes ?? {}).flatMap(([name, value]) =>
+            typeof value === "string" ? [[name, value]] : []
+        )
+    );
+
+const isBlankText = (node: PhrasingContent): boolean =>
+    node.type === "text" && node.value.trim() === "";
+
+const directiveUse = (
+    node: ContainerDirective | LeafDirective,
+    attributes: DirectiveAttributes
+): DirectiveUse => {
+    const line = node.position?.start.line;
+    const use: DirectiveUse =
+        line === undefined
+            ? { name: node.name, attributes }
+            : { name: node.name, attributes, line };
+    if (node.type === "leafDirective") {
+        use.hasText = node.children.some((child) => !isBlankText(child));
+    }
+    return use;
+};
+
+const isIgnoredInImageList = (node: PhrasingContent): boolean =>
+    node.type === "break" || node.type === "html" || isBlankText(node);
+
+const listedImage = (
+    node: PhrasingContent,
+    context: ConversionContext
+): DirectiveImage[] => {
+    if (node.type === "image") {
+        return [
+            { src: node.url, alt: node.alt ?? "", title: node.title ?? null },
+        ];
+    }
+    if (node.type === "imageReference") {
+        const definition = resolveDefinition(node.identifier, context);
+        return [
+            {
+                src: definition.url,
+                alt: node.alt ?? "",
+                title: definition.title ?? null,
+            },
+        ];
+    }
+    return [];
+};
+
+const phrasingImageList = (
+    nodes: PhrasingContent[],
+    context: ConversionContext
+): ImageList => {
+    const written = nodes.filter((node) => !isIgnoredInImageList(node));
+    const images = written.flatMap((node) => listedImage(node, context));
+    return { images, hasNonImageBody: images.length < written.length };
+};
+
+const directiveImageList = (
+    node: ContainerDirective | LeafDirective,
+    context: ConversionContext
+): ImageList => {
+    if (node.type === "leafDirective") {
+        return phrasingImageList(node.children, context);
+    }
+    const lists = node.children
+        .filter(
+            (child) =>
+                child.type !== "definition" &&
+                child.type !== "footnoteDefinition" &&
+                child.type !== "html"
+        )
+        .map((child) =>
+            child.type === "paragraph"
+                ? phrasingImageList(child.children, context)
+                : { images: [], hasNonImageBody: true }
+        );
+    return {
+        images: lists.flatMap((list) => list.images),
+        hasNonImageBody: lists.some((list) => list.hasNonImageBody),
+    };
+};
+
+const convertDirective = (
+    node: ContainerDirective | LeafDirective,
+    context: ConversionContext
+): ContentNode => {
+    const attributes = authoredAttributes(node.attributes);
+    const schema = Object.hasOwn(context.directiveSchemas, node.name)
+        ? context.directiveSchemas[node.name]
+        : undefined;
+    const use = directiveUse(node, attributes);
+    context.directiveUses.push(use);
+    const rendered: ContentNode = {
+        kind: "directive",
+        name: node.name,
+        attributes: renderedAttributes(schema, attributes),
+        children: convertNodes(node.children, context),
+    };
+    const lineProps = sourceLineProps(node, context);
+    if (Object.keys(lineProps).length > 0) {
+        rendered.props = lineProps;
+    }
+    if (schema?.body !== "images") {
+        return rendered;
+    }
+    const { images, hasNonImageBody } = directiveImageList(node, context);
+    if (hasNonImageBody) {
+        use.hasNonImageBody = true;
+    }
+    return { ...rendered, images };
 };
 
 const convertNode = (
@@ -386,12 +537,18 @@ const convertNode = (
         case "text":
             return [text(node.value)];
         case "paragraph":
-            return [element("p", {}, convertNodes(node.children, context))];
+            return [
+                element(
+                    "p",
+                    sourceLineProps(node, context),
+                    convertNodes(node.children, context)
+                ),
+            ];
         case "heading":
             return [
                 element(
                     `h${node.depth}`,
-                    {},
+                    sourceLineProps(node, context),
                     convertNodes(node.children, context)
                 ),
             ];
@@ -407,7 +564,7 @@ const convertNode = (
             return [element("code", {}, [text(node.value)])];
         case "code":
             return [
-                element("pre", {}, [
+                element("pre", sourceLineProps(node, context), [
                     element(
                         "code",
                         node.lang ? { className: `language-${node.lang}` } : {},
@@ -417,17 +574,21 @@ const convertNode = (
             ];
         case "blockquote":
             return [
-                element("blockquote", {}, convertNodes(node.children, context)),
+                element(
+                    "blockquote",
+                    sourceLineProps(node, context),
+                    convertNodes(node.children, context)
+                ),
             ];
         case "thematicBreak":
-            return [element("hr", {}, [])];
+            return [element("hr", sourceLineProps(node, context), [])];
         case "break":
             return [element("br", {}, [])];
         case "list":
             return [
                 element(
                     node.ordered === true ? "ol" : "ul",
-                    listProps(node),
+                    { ...sourceLineProps(node, context), ...listProps(node) },
                     node.children.map((item) => convertListItem(item, context))
                 ),
             ];
@@ -471,13 +632,7 @@ const convertNode = (
         }
         case "containerDirective":
         case "leafDirective":
-            return [
-                {
-                    kind: "directive",
-                    name: node.name,
-                    children: convertNodes(node.children, context),
-                },
-            ];
+            return [convertDirective(node, context)];
         case "textDirective":
             return [
                 { kind: "text", value: `:${node.name}` },
@@ -497,15 +652,24 @@ const convertNodes = (
 
 export const parseMarkdown = (
     source: string,
-    filePath: string
+    filePath: string,
+    directiveSchemas: DirectiveSchemas = {},
+    { sourceLines }: ContentOptions = publishedContent
 ): ParsedMarkdown => {
     const tree = processor.parse(source);
     const frontmatter = extractFrontmatter(tree, filePath);
     const context: ConversionContext = {
         filePath,
         footnoteUsage: [],
+        directiveSchemas,
+        directiveUses: [],
+        sourceLines,
         ...collectReferenceTargets(tree),
     };
     const body = convertNodes(tree.children, context);
-    return { frontmatter, body: [...body, ...footnotesSection(context)] };
+    return {
+        frontmatter,
+        body: [...body, ...footnotesSection(context)],
+        directiveUses: context.directiveUses,
+    };
 };

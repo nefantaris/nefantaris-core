@@ -15,6 +15,11 @@ const skippedThemeNames = new Set([
     "LICENSE.txt",
 ]);
 
+export const childThemeDirName = "child-theme";
+
+export const childThemeDirFor = (siteDir: string): string =>
+    join(siteDir, childThemeDirName);
+
 export const isSkippedThemeEntry = (name: string): boolean =>
     name.startsWith(".") || skippedThemeNames.has(name);
 

@@ -12,6 +12,11 @@ placeholders that keep the template a valid standalone app.
 - `src/nefantaris/` — contract types, the markdown-tree renderer, head handling
 - `src/entry-server.tsx` — prerender entry (`render(path)` and `sitemapXml`)
 - `src/main.tsx` — hydrates prerendered HTML, falls back to client render
+- `editor/` — the editor bridge; only `nef dev --editor` copies it into a
+  generated project, so builds and ejects never carry it
+- `plugin-functions/` — `bundle.mjs` bundles plugin Pages Functions for
+  `nef build` and `nef eject`, and `serve.mjs` is the Vite middleware that runs
+  them under `nef dev`; an ejected project does not carry it
 
 ## Commands
 

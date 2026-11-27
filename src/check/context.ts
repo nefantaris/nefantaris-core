@@ -1,6 +1,19 @@
+import type { SiteBlocks } from "../blocks.js";
 import type { NavItem, SiteConfig } from "../config.js";
 import type { SiteContent } from "../content/index.js";
-import type { RouteEntry } from "../content/types.js";
+import type { DirectiveUse, RouteEntry } from "../content/types.js";
+import { isValidAttributeValue } from "../directives/attributes.js";
+import type { DirectiveSchema } from "../directives/schema.js";
+import type { PluginManifest } from "../plugins/manifest.js";
+import {
+    pluginSettingsKey,
+    resolvePluginSettings,
+} from "../plugins/settings.js";
+import type {
+    SettingDefinitions,
+    SettingValues,
+} from "../settings/definitions.js";
+import { resolveSettings, themeSettingOwner } from "../settings/resolve.js";
 import type { ThemeManifest } from "../themes/manifest.js";
 import type { FindingLocation } from "./rules.js";
 import {
@@ -19,12 +32,15 @@ export type LoadedSite = {
     config: SiteConfig;
     manifest: ThemeManifest;
     content: SiteContent;
+    plugins: PluginManifest[];
+    blocks: SiteBlocks;
 };
 
 export type CheckedPage = {
     file: string;
     route: RouteEntry;
     elements: ContentElement[];
+    directiveUses: DirectiveUse[];
 };
 
 export type ReferenceKind = "link" | "image";
@@ -39,6 +55,9 @@ export type Reference = {
 export type CheckContext = {
     siteDir: string;
     config: SiteConfig;
+    manifest: ThemeManifest;
+    plugins: PluginManifest[];
+    blocks: SiteBlocks;
     routes: RouteEntry[];
     pages: CheckedPage[];
     routePaths: Set<string>;
@@ -58,6 +77,7 @@ const checkedPages = (siteDir: string, routes: RouteEntry[]): CheckedPage[] =>
                       file: sitePath(siteDir, route.sourceFile),
                       route,
                       elements: contentElements(route.body),
+                      directiveUses: route.directiveUses ?? [],
                   },
               ]
     );
@@ -106,7 +126,52 @@ const elementReferences = (
     ];
 };
 
-const pageReferences = (page: CheckedPage): Reference[] => {
+const attributeReferenceKinds = new Map<string, ReferenceKind>([
+    ["url", "link"],
+    ["image", "image"],
+]);
+
+export const directiveSchemaFor = (
+    blocks: SiteBlocks,
+    name: string
+): DirectiveSchema | undefined =>
+    Object.hasOwn(blocks.schemas, name) ? blocks.schemas[name] : undefined;
+
+const directiveReferences = (
+    page: CheckedPage,
+    blocks: SiteBlocks
+): Reference[] =>
+    page.directiveUses.flatMap((use) => {
+        const schema = directiveSchemaFor(blocks, use.name);
+        if (schema === undefined) {
+            return [];
+        }
+        return Object.entries(schema.attributes).flatMap(
+            ([name, attribute]): Reference[] => {
+                const kind = attributeReferenceKinds.get(attribute.type);
+                const value = Object.hasOwn(use.attributes, name)
+                    ? use.attributes[name]
+                    : undefined;
+                if (
+                    kind === undefined ||
+                    value === undefined ||
+                    !isValidAttributeValue(attribute, value)
+                ) {
+                    return [];
+                }
+                return [
+                    {
+                        kind,
+                        value,
+                        basePath: routeDirectory(page.route.path),
+                        location: { file: page.file, line: use.line },
+                    },
+                ];
+            }
+        );
+    });
+
+const pageReferences = (page: CheckedPage, blocks: SiteBlocks): Reference[] => {
     const { image } = page.route.meta;
     const frontmatterImage: Reference[] =
         image === undefined
@@ -122,6 +187,7 @@ const pageReferences = (page: CheckedPage): Reference[] => {
     return [
         ...frontmatterImage,
         ...page.elements.flatMap((element) => elementReferences(element, page)),
+        ...directiveReferences(page, blocks),
     ];
 };
 
@@ -137,23 +203,75 @@ const siteImageReferences = (config: SiteConfig): Reference[] =>
               },
           ];
 
+const imageSettingReferences = (
+    definitions: SettingDefinitions,
+    values: SettingValues,
+    keyPrefix: string
+): Reference[] =>
+    Object.entries(definitions).flatMap(([name, definition]): Reference[] => {
+        const value = values[name];
+        return definition.type === "image" && typeof value === "string"
+            ? [
+                  {
+                      kind: "image",
+                      value,
+                      basePath: rootPath,
+                      location: {
+                          file: configFileName,
+                          key: `${keyPrefix}.${name}`,
+                      },
+                  },
+              ]
+            : [];
+    });
+
+const settingImageReferences = (
+    config: SiteConfig,
+    manifest: ThemeManifest,
+    plugins: PluginManifest[]
+): Reference[] => {
+    const owner = themeSettingOwner(manifest.name);
+    const themeValues = resolveSettings(
+        manifest.settings,
+        config.themeSettings,
+        owner
+    ).values;
+    const pluginValues = resolvePluginSettings(config, plugins).values;
+    return [
+        ...imageSettingReferences(manifest.settings, themeValues, owner.key),
+        ...plugins.flatMap((plugin) =>
+            imageSettingReferences(
+                plugin.settings,
+                pluginValues[plugin.name] ?? {},
+                pluginSettingsKey(config, plugin.name)
+            )
+        ),
+    ];
+};
+
 export const checkContext = async ({
     siteDir,
     config,
     manifest,
     content,
+    plugins,
+    blocks,
 }: LoadedSite): Promise<CheckContext> => {
     const pages = checkedPages(siteDir, content.routes);
     return {
         siteDir,
         config,
+        manifest,
+        plugins,
+        blocks,
         routes: content.routes,
         pages,
         routePaths: new Set(content.routes.map((route) => route.path)),
         references: [
             ...siteImageReferences(config),
+            ...settingImageReferences(config, manifest, plugins),
             ...navReferences(config.nav, "nav"),
-            ...pages.flatMap(pageReferences),
+            ...pages.flatMap((page) => pageReferences(page, blocks)),
         ],
         files: await loadSiteFiles(siteDir, config.url),
         assetReferencesOutsideContent: await assetReferencesOutsideContent(

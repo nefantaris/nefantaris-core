@@ -6,7 +6,7 @@ type PostListProps = {
 };
 
 const PostList = ({ posts }: PostListProps) => (
-    <ul>
+    <ul data-part="post-list">
         {posts.map((post) => (
             <li key={post.route}>
                 <Link href={post.route} className="text-link underline">

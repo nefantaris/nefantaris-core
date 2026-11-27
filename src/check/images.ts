@@ -3,7 +3,8 @@ import { extname, join } from "node:path";
 import type { CheckContext, Reference } from "./context.js";
 import { imageSize } from "./imageSize.js";
 import { finding, type Finding } from "./rules.js";
-import { assetsUrlPrefix, isServedPath, localPath } from "./siteFiles.js";
+import { isServedPath } from "../instantiate/sitePublic.js";
+import { assetsUrlPrefix, localPath } from "./siteFiles.js";
 
 export const imageLimits = { bytes: 300 * 1024, longestEdge: 2400 };
 

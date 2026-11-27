@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { NefantarisError } from "./NefantarisError.js";
-import { isRecord } from "./narrow.js";
+import { isJsonObject, isRecord } from "./narrow.js";
 
 export const contractVersion = 1;
 
@@ -75,6 +75,80 @@ export const readContainedPath = (
     return inside.split(sep).join("/");
 };
 
+export const assertComponentName = (
+    name: string,
+    key: string,
+    manifestPath: string
+): void => {
+    if (!componentNamePattern.test(name)) {
+        throw new NefantarisError(
+            `${manifestPath}: "${key}" must start with a letter and use only letters, digits, and hyphens`
+        );
+    }
+};
+
+export const readManifestMap = (
+    value: unknown,
+    key: string,
+    manifestPath: string
+): Record<string, unknown> => {
+    if (value === undefined) {
+        return {};
+    }
+    if (!isJsonObject(value)) {
+        throw new NefantarisError(
+            `${manifestPath}: "${key}" must be an object`
+        );
+    }
+    return value;
+};
+
+export const readRequiredText = (
+    source: Record<string, unknown>,
+    field: string,
+    key: string,
+    manifestPath: string
+): string => {
+    const value = source[field];
+    if (typeof value !== "string" || value === "") {
+        throw new NefantarisError(
+            `${manifestPath}: "${key}.${field}" must be a non-empty string`
+        );
+    }
+    return value;
+};
+
+export const readOptionalText = (
+    source: Record<string, unknown>,
+    field: string,
+    key: string,
+    manifestPath: string
+): string | null =>
+    source[field] === undefined
+        ? null
+        : readRequiredText(source, field, key, manifestPath);
+
+export const readOptionalFlag = (
+    source: Record<string, unknown>,
+    field: string,
+    key: string,
+    manifestPath: string
+): boolean => {
+    const value = source[field];
+    if (value === undefined) {
+        return false;
+    }
+    if (typeof value !== "boolean") {
+        throw new NefantarisError(
+            `${manifestPath}: "${key}.${field}" must be true or false`
+        );
+    }
+    return value;
+};
+
+export const quotedList = (values: string[]): string =>
+    values.map((value) => `"${value}"`).join(", ");
+
 export const readComponentMap = (
     value: unknown,
     key: string,
@@ -91,11 +165,7 @@ export const readComponentMap = (
     }
     const paths: Record<string, string> = {};
     for (const [name, entry] of Object.entries(value)) {
-        if (!componentNamePattern.test(name)) {
-            throw new NefantarisError(
-                `${manifestPath}: "${key}.${name}" must start with a letter and use only letters, digits, and hyphens`
-            );
-        }
+        assertComponentName(name, `${key}.${name}`, manifestPath);
         if (typeof entry !== "string" || entry === "") {
             throw new NefantarisError(
                 `${manifestPath}: "${key}.${name}" must be a non-empty string`
@@ -120,7 +190,7 @@ export const assertKnownKeys = (
     for (const name of Object.keys(source)) {
         if (!allowed.includes(name)) {
             throw new NefantarisError(
-                `${manifestPath}: "${key}.${name}" is not a recognised key — ${key} accepts ${allowed.map((entry) => `"${entry}"`).join(", ")}`
+                `${manifestPath}: "${key}.${name}" is not a recognised key — ${key} accepts ${quotedList(allowed)}`
             );
         }
     }
